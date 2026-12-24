@@ -3,7 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /* 观潮 · 公共工具：存储、鉴权、来源判断、User-Agent 解析、时间与路径规范化 */
 
-export const STORE_NAME = "guanchao";
+export const STORE_NAME = "guanchao-demo";
 export const DEFAULT_TZ = "Asia/Shanghai";
 export const SITE_RE = /^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$/;
 export const MAX_EVENT_BYTES = 4096;
