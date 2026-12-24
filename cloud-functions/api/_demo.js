@@ -1,0 +1,243 @@
+import { dateKeyInTz, hourInTz, shiftDate, siteKey } from "./_core.js";
+import { aggregate, aggKey, rawHourPrefix } from "./_agg.js";
+
+/* 观潮 · 演示数据：为公开演示站点 demo 生成过去 14 天的日聚合与今天的实时明细（可重复执行） */
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick(rng, table) {
+  // table: [[value, weight], ...]
+  let total = 0;
+  for (const row of table) total += row[1];
+  let r = rng() * total;
+  for (const row of table) {
+    r -= row[1];
+    if (r <= 0) return row[0];
+  }
+  return table[table.length - 1][0];
+}
+
+const PAGES = [
+  ["/", 32],
+  ["/posts/2026-review", 12],
+  ["/posts/weather-page", 11],
+  ["/posts/edgeone-notes", 9],
+  ["/posts/toolbox", 8],
+  ["/posts/css-tricks", 6],
+  ["/archive", 7],
+  ["/tags/notes", 5],
+  ["/tags/frontend", 4],
+  ["/about", 4],
+  ["/posts/reading-list", 3],
+];
+
+const REFS = [
+  ["", 44],
+  ["baidu.com", 17],
+  ["zhihu.com", 8],
+  ["github.com", 8],
+  ["cn.bing.com", 5],
+  ["google.com", 4],
+  ["mp.weixin.qq.com", 4],
+  ["xiaohongshu.com", 3],
+  ["juejin.cn", 3],
+  ["blog.csdn.net", 2],
+  ["sogou.com", 2],
+];
+
+const CLIENTS = [
+  [{ d: "desktop", b: "chrome", o: "windows" }, 30],
+  [{ d: "desktop", b: "edge", o: "windows" }, 16],
+  [{ d: "desktop", b: "chrome", o: "macos" }, 8],
+  [{ d: "desktop", b: "safari", o: "macos" }, 6],
+  [{ d: "desktop", b: "firefox", o: "windows" }, 3],
+  [{ d: "desktop", b: "chrome", o: "linux" }, 2],
+  [{ d: "mobile", b: "chrome", o: "android" }, 10],
+  [{ d: "mobile", b: "wechat", o: "android" }, 5],
+  [{ d: "mobile", b: "safari", o: "ios" }, 8],
+  [{ d: "mobile", b: "wechat", o: "ios" }, 3],
+  [{ d: "mobile", b: "chrome", o: "harmony" }, 2],
+  [{ d: "tablet", b: "safari", o: "ios" }, 2],
+  [{ d: "tablet", b: "chrome", o: "android" }, 2],
+];
+
+const COUNTRIES = [
+  ["CN", 88],
+  ["US", 4],
+  ["SG", 2],
+  ["JP", 2],
+  ["HK", 1],
+  ["TW", 1],
+  ["GB", 1],
+  ["DE", 1],
+];
+
+const HOUR_WEIGHTS = [0.2, 0.12, 0.08, 0.06, 0.08, 0.12, 0.3, 1.0, 2.4, 3.2, 4.2, 4.0, 3.2, 2.8, 3.6, 4.2, 4.0, 3.4, 2.6, 3.0, 4.0, 4.6, 3.8, 2.2];
+const PV_COUNTS = [[1, 34], [2, 26], [3, 18], [4, 12], [5, 6], [6, 4]];
+const EVENTS = [
+  ["复制代码", 22],
+  ["展开全文", 15],
+  ["切换主题", 8],
+];
+
+const TZ = "Asia/Shanghai";
+const TZ_OFFSET = 8 * 3600 * 1000;
+
+function hexId(rng) {
+  const chars = "0123456789abcdef";
+  let s = "";
+  for (let i = 0; i < 14; i++) s += chars[Math.floor(rng() * 16)];
+  return s;
+}
+
+function sessionsForDay(rng, dayIndex, visitors) {
+  // 14 天里总体缓慢上涨，周末略低，带一点噪声，保证趋势图有起伏
+  const growth = 168 + dayIndex * 17;
+  const wave = Math.round(Math.sin(dayIndex * 1.15 + 0.7) * 26);
+  const noise = Math.round((rng() - 0.5) * 30);
+  const targetPv = Math.max(120, growth + wave + noise);
+  const targetSessions = Math.max(40, Math.round(targetPv / 2.25));
+
+  const events = [];
+  for (let s = 0; s < targetSessions; s++) {
+    // 约 65% 的会话来自 90 位常客，其余从整个访客池里抽
+    const vid = rng() < 0.65 ? visitors[Math.floor(rng() * 90)] : visitors[Math.floor(rng() * visitors.length)];
+    const hour = pick(rng, HOUR_WEIGHTS.map((w, i) => [i, w]));
+    const min = Math.floor(rng() * 60);
+    const sec = Math.floor(rng() * 60);
+    let t = dayStartOf(dayIndex) + hour * 3600000 + min * 60000 + sec * 1000;
+    const n = pick(rng, PV_COUNTS);
+    const client = pick(rng, CLIENTS);
+    const ref = pick(rng, REFS);
+    const country = pick(rng, COUNTRIES);
+    let page = pick(rng, PAGES);
+    for (let k = 0; k < n; k++) {
+      events.push({
+        t,
+        k: "p",
+        p: page,
+        r: k === 0 ? ref : "",
+        d: client.d,
+        b: client.b,
+        o: client.o,
+        c: country,
+        h: hourInTz(t, TZ),
+        v: vid,
+      });
+      page = pick(rng, PAGES);
+      t += Math.floor(30000 + rng() * 240000);
+    }
+    if (rng() < 0.16) {
+      const evName = pick(rng, EVENTS);
+      events.push({
+        t: t + 4000,
+        k: "e",
+        e: evName,
+        p: page,
+        r: "",
+        d: client.d,
+        b: client.b,
+        o: client.o,
+        c: country,
+        h: hourInTz(t + 4000, TZ),
+        v: vid,
+      });
+    }
+  }
+  return events;
+}
+
+let seedDayZero = 0;
+function dayStartOf(dayIndex) {
+  return seedDayZero + dayIndex * 86400000;
+}
+
+async function deletePrefix(db, prefix) {
+  try {
+    const { blobs } = await db.list({ prefix, consistency: "strong" });
+    const keys = blobs.map((b) => b.key);
+    for (let i = 0; i < keys.length; i += 20) {
+      await Promise.all(keys.slice(i, i + 20).map((k) => db.delete(k).catch(() => null)));
+    }
+  } catch (err) {
+    /* ignore */
+  }
+}
+
+export async function seedDemo(db, now, { force = false } = {}) {
+  const DEMO = "demo";
+  const existing = await db.get(siteKey(DEMO), { type: "json", consistency: "strong" }).catch(() => null);
+  const today = dateKeyInTz(now, TZ);
+  const firstDate = shiftDate(today, -14);
+  const existingAgg = await db.get(aggKey(DEMO, shiftDate(today, -1)), { type: "json", consistency: "strong" }).catch(() => null);
+  if (existing && !existing.demo) {
+    return { skipped: true, reason: "编号 demo 已被其他站点占用，跳过演示数据", site: DEMO };
+  }
+  if (existing && existing.demo && existingAgg && !force) {
+    return { skipped: true, reason: "演示数据已经存在", site: DEMO };
+  }
+  if (force || !existing || !existing.demo) {
+    await deletePrefix(db, `ev/${DEMO}/`);
+    await deletePrefix(db, `hour/${DEMO}/`);
+    await deletePrefix(db, `agg/${DEMO}/`);
+  }
+
+  const site = {
+    id: DEMO,
+    name: "示例站点",
+    domains: ["demo.guanchao"],
+    tz: TZ,
+    public: true,
+    demo: true,
+    createdAt: now - 15 * 86400000,
+    updatedAt: now,
+  };
+  await db.setJSON(siteKey(DEMO), site);
+
+  const rng = mulberry32(20261224);
+  const visitors = [];
+  for (let i = 0; i < 260; i++) visitors.push(hexId(rng));
+
+  // 今天 0 点（东八区）对应的时间戳：14 天前作为 dayIndex 0 的起点
+  const todayStart = Math.floor((now + TZ_OFFSET) / 86400000) * 86400000 - TZ_OFFSET;
+  seedDayZero = todayStart - 14 * 86400000;
+
+  let writtenDays = 0;
+  for (let i = 0; i < 14; i++) {
+    const date = shiftDate(firstDate, i);
+    const events = sessionsForDay(rng, i, visitors);
+    const agg = aggregate(events, { siteId: DEMO, date, scope: "day" });
+    agg.final = true;
+    agg.closedAt = now;
+    agg.demo = true;
+    await db.setJSON(aggKey(DEMO, date), agg);
+    writtenDays += 1;
+  }
+
+  // 今天：生成到此刻为止的明细事件（原始事件，供实时视图与当日 24 小时分布使用）
+  const fullToday = sessionsForDay(rng, 14, visitors);
+  const upToNow = fullToday.filter((e) => e.t <= now - 60000);
+  let writtenEvents = 0;
+  const BATCH = 16;
+  for (let i = 0; i < upToNow.length; i += BATCH) {
+    const slice = upToNow.slice(i, i + BATCH);
+    await Promise.all(
+      slice.map((ev, j) => {
+        const hh = String(ev.h).padStart(2, "0");
+        const key = `${rawHourPrefix(DEMO, today, ev.h)}${ev.t.toString(36).padStart(9, "0")}-${(i + j).toString(36).padStart(3, "0")}${Math.floor(rng() * 46656).toString(36).padStart(3, "0")}.json`;
+        return db.setJSON(key, ev).catch(() => null);
+      })
+    );
+    writtenEvents += slice.length;
+  }
+
+  return { skipped: false, site: DEMO, days: writtenDays, todayEvents: writtenEvents, today };
+}
