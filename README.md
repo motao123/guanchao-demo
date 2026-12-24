@@ -13,7 +13,8 @@
 
 - 本版包含 `cloud-functions/api/_demo.js`，`POST /api/admin {"action":"seed"}` 可生成 / 重置示例站点 `demo`（14 天合成日聚合 + 今日明细）。
 - 登录页有「打开示例看板」入口，侧栏有「示例看板」，未登录即可查看 `#/site/demo`。
-- 正式版仓库不含 `_demo.js`、没有 `seed` 操作、没有示例站点、登录页与侧栏也没有示例入口；正式版使用独立的 Blob store `guanchao-prod`，部署后是零数据的干净状态。
+- 正式版仓库不含 `_demo.js`、没有 `seed` 操作、没有示例站点、登录页与侧栏也没有示例入口，也没有「部署教程」页（`#/deploy` 仅演示版有）；正式版使用独立的 Blob store `guanchao-prod`，部署后是零数据的干净状态。
+- 给人部署用的干净模板是公开仓库 `code_free/guanchao-template`（内容与正式版 `code_free/guanchao` 同步），不要 Fork 本演示仓库去部署。
 
 ## 功能
 
@@ -94,7 +95,7 @@ agg/<site>/<YYYY-MM-DD>.json            日聚合（最终数据，含 visitor �
 不用命令行，照着步骤点完即可。本站 `#/deploy` 有界面版教程，未登录可看，并内置管理口令与哈希盐生成器。
 
 1. **准备**：腾讯云账号并开通 EdgeOne Makers（https://console.cloud.tencent.com/edgeone/makers）；CNB / Gitee / GitHub 任一账号；一个域名（建议，平台临时预览链接只有 3 小时有效期）。加速区域含中国大陆时，域名需已完成 ICP 备案。
-2. **复制仓库**：打开 https://cnb.cool/code_free/guanchao-demo 点右上角「Fork」到自己命名空间；用 Gitee / GitHub 的在对应平台新建空仓库后导入或上传同一份代码。用 CNB 时保留根目录 `.cnb.yml`，它负责在推送后通知 Makers 重新部署。
+2. **复制仓库**：打开模板仓库 https://cnb.cool/code_free/guanchao-template 点右上角「Fork」到自己命名空间（模板即正式版代码，与 `code_free/guanchao` 同步，不含示例看板与演示数据）；用 Gitee / GitHub 的在对应平台新建空仓库后导入或上传同一份代码。用 CNB 时保留根目录 `.cnb.yml`，它负责在推送后通知 Makers 重新部署。
 3. **创建项目**：Makers 控制台「创建项目 → 导入 Git 仓库」，选择 Git 平台并完成授权，选中仓库与 `main` 分支。项目名任意；加速区域按域名是否备案选择；根目录 `/`；生产分支 `main`；构建命令留空。
 4. **环境变量**：在创建页展开「环境变量」，或部署后在「项目设置 → 环境变量」添加两条：
    - `ADMIN_TOKEN`：管理口令，登录控制台时输入。自己设定并记住，24 位以上随机串即可（`#/deploy` 可一键生成）。

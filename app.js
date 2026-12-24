@@ -1408,7 +1408,7 @@
           </div>
           <div class="card guide-step">
             <div class="step-head"><span class="step-no">2</span><h3>复制一份自己的代码</h3></div>
-            <p>打开演示仓库 <a class="ic" href="https://cnb.cool/code_free/guanchao-demo" target="_blank" rel="noopener">cnb.cool/code_free/guanchao-demo</a>，登录后点右上角「Fork」，复制到自己的命名空间。用 Gitee 或 GitHub 的，在对应平台新建空仓库后导入或上传同一份代码即可。</p>
+            <p>打开模板仓库 <a class="ic" href="https://cnb.cool/code_free/guanchao-template" target="_blank" rel="noopener">cnb.cool/code_free/guanchao-template</a>，登录后点右上角「Fork」，复制到自己的命名空间。用 Gitee 或 GitHub 的，在对应平台新建空仓库后导入或上传同一份代码即可。模板仓库是正式版代码，不含示例看板与演示数据。</p>
             <p>仓库已经包含控制台页面、云函数和统计脚本 <span class="ic">t.js</span>，不需要本地构建。用 CNB 时请保留根目录的 <span class="ic">.cnb.yml</span>，它负责在推送代码后通知 Makers 重新部署；用 Gitee 或 GitHub 时由平台集成触发，保留也没关系。</p>
           </div>
           <div class="card guide-step">
@@ -1475,7 +1475,7 @@
             <ul>
               <li class="off">${icon("shield")}<span>管理口令只填在 Makers 环境变量里，不要写进代码仓库</span></li>
               <li class="off">${icon("shield")}<span>数据存在你自己的 Makers 项目里，与演示站互不相通</span></li>
-              <li class="off">${icon("shield")}<span>演示仓库自带「示例看板」入口，不影响站点数据</span></li>
+              <li class="off">${icon("shield")}<span>模板仓库即正式版，部署后是零数据的干净控制台</span></li>
             </ul>
           </div>
           <div class="card">
