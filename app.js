@@ -10,6 +10,10 @@
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || "",
+    user: localStorage.getItem("gc_user") || "",
+    authMode: "login",
+    captchaId: "",
+    needSetupToken: false,
     sites: null,
     route: { name: "overview" },
     siteDays: 7,
@@ -274,24 +278,122 @@
   function openDrawer() { $("#sidebar").classList.add("open"); $("#scrim").hidden = false; }
   function closeDrawer() { $("#sidebar").classList.remove("open"); $("#scrim").hidden = true; }
 
-  /* ================= 登录 ================= */
+  /* ================= 登录 / 初始化 ================= */
 
-  function showLogin(message) {
+  function saveSession(token, username) {
+    state.token = token;
+    state.user = username || state.user || "";
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      if (username) localStorage.setItem("gc_user", username);
+    } catch (err) {}
+  }
+
+  function authCaptchaField() {
+    return `<label class="field" for="authCaptcha"><span class="field-label">验证码</span>
+        <div class="captcha-row"><input id="authCaptcha" type="text" inputmode="numeric" maxlength="4" placeholder="输入右侧 4 位数字" autocomplete="off" spellcheck="false"><button type="button" class="captcha-img" id="authCaptchaImg" title="看不清？点击换一张" aria-label="图形验证码"></button></div>
+      </label>`;
+  }
+
+  async function loadCaptcha() {
+    const btn = $("#authCaptchaImg");
+    if (!btn) return;
+    btn.innerHTML = `<span class="captcha-loading">加载中</span>`;
+    try {
+      const res = await fetch("/api/captcha", { cache: "no-store" });
+      const data = await res.json();
+      if (!data || !data.ok || !data.svg) throw new Error("bad");
+      state.captchaId = data.id;
+      btn.innerHTML = data.svg;
+    } catch (err) {
+      state.captchaId = "";
+      btn.innerHTML = `<span class="captcha-loading">点击重试</span>`;
+    }
+  }
+
+  function focusFirstAuth() {
+    setTimeout(() => {
+      const inp = $("#authUser") || $("#authDeploy") || $("#authPass") || $("#authCaptcha");
+      if (inp) inp.focus();
+    }, 40);
+  }
+
+  function renderAuthForm(mode) {
+    const box = $("#authBox");
+    if (!box) return;
+    state.authMode = mode;
+    state.captchaId = "";
+    let html = "";
+    if (mode === "setup") {
+      html = `<h2>设置管理员账号</h2>
+        <p class="login-sub">首次打开，请设置登录账号和密码，以后用它们进入控制台。</p>
+        <label class="field" for="authUser"><span class="field-label">账号</span><input id="authUser" name="username" type="text" placeholder="2–24 位中文、字母、数字或下划线" autocomplete="username" spellcheck="false"></label>
+        <label class="field" for="authPass"><span class="field-label">密码</span><input id="authPass" name="password" type="password" placeholder="至少 6 位" autocomplete="new-password"></label>
+        <label class="field" for="authPass2"><span class="field-label">确认密码</span><input id="authPass2" type="password" placeholder="再输入一次密码" autocomplete="new-password"></label>
+        ${state.needSetupToken ? `<label class="field" for="authDeploy"><span class="field-label">部署口令</span><input id="authDeploy" type="password" placeholder="部署时设置的管理口令（ADMIN_TOKEN）" autocomplete="off"><span class="field-hint">Makers 环境变量里配置过 ADMIN_TOKEN，填写它确认是你本人部署。</span></label>` : ""}
+        ${authCaptchaField()}
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn"><span>创建账号并进入</span></button>
+        <p class="login-tip">账号、密码和访客哈希盐都保存在这个站点自己的数据里，不用配置任何环境变量。</p>`;
+    } else if (mode === "reset") {
+      html = `<h2>重设管理员密码</h2>
+        <p class="login-sub">用部署口令（ADMIN_TOKEN）重设密码。</p>
+        <label class="field" for="authDeploy"><span class="field-label">部署口令</span><input id="authDeploy" type="password" placeholder="部署时设置的管理口令" autocomplete="off"></label>
+        <label class="field" for="authPass"><span class="field-label">新密码</span><input id="authPass" type="password" placeholder="至少 6 位" autocomplete="new-password"></label>
+        <label class="field" for="authPass2"><span class="field-label">确认新密码</span><input id="authPass2" type="password" placeholder="再输入一次新密码" autocomplete="new-password"></label>
+        ${authCaptchaField()}
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn"><span>重设密码并登录</span></button>
+        <p class="login-tip"><a href="#" class="login-link" id="toLoginLink">返回登录</a></p>`;
+    } else {
+      html = `<h2>进入控制台</h2>
+        <p class="login-sub">输入账号、密码和验证码。</p>
+        <label class="field" for="authUser"><span class="field-label">账号</span><input id="authUser" name="username" type="text" placeholder="请输入账号" autocomplete="username" spellcheck="false"></label>
+        <label class="field" for="authPass"><span class="field-label">密码</span><input id="authPass" name="password" type="password" placeholder="请输入密码" autocomplete="current-password"></label>
+        ${authCaptchaField()}
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn"><span>进入控制台</span></button>
+        <p class="login-tip">登录状态保存在这台设备的浏览器里，7 天内免登录。<a href="#" class="login-link" id="toResetLink">忘记密码？</a></p>`;
+    }
+    box.innerHTML = html;
+    const img = $("#authCaptchaImg");
+    if (img) img.addEventListener("click", loadCaptcha);
+    const toReset = $("#toResetLink");
+    if (toReset) toReset.addEventListener("click", (ev) => { ev.preventDefault(); renderAuthForm("reset"); focusFirstAuth(); });
+    const toLogin = $("#toLoginLink");
+    if (toLogin) toLogin.addEventListener("click", (ev) => { ev.preventDefault(); renderAuthForm("login"); focusFirstAuth(); });
+    loadCaptcha();
+  }
+
+  async function showLogin(message) {
     clearInterval(state.timer);
     state.timer = null;
     $("#shell").hidden = true;
     $("#loginView").hidden = false;
-    const err = $("#loginError");
-    if (message) { err.textContent = message; err.hidden = false; } else { err.hidden = true; err.textContent = ""; }
-    setLoginLoading(false);
     window.scrollTo(0, 0);
-    setTimeout(() => { const inp = $("#loginToken"); if (inp) inp.focus(); }, 60);
+    let st = null;
+    try {
+      const res = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status" }) });
+      st = await res.json();
+    } catch (err) {
+      st = null;
+    }
+    if (st && st.ok) {
+      state.needSetupToken = !!st.needSetupToken;
+      renderAuthForm(st.initialized ? "login" : "setup");
+    } else {
+      renderAuthForm("login");
+    }
+    const err = $("#loginError");
+    if (message && err) { err.textContent = message; err.hidden = false; } else if (err) { err.hidden = true; err.textContent = ""; }
+    focusFirstAuth();
   }
   function setLoginLoading(loading) {
     const btn = $("#loginBtn");
     if (!btn) return;
     btn.disabled = loading;
-    btn.innerHTML = loading ? `<span>正在验证…</span>` : `<span>进入控制台</span>`;
+    const label = state.authMode === "setup" ? "创建账号并进入" : state.authMode === "reset" ? "重设密码并登录" : "进入控制台";
+    btn.innerHTML = loading ? `<span>正在验证…</span>` : `<span>${label}</span>`;
   }
   function showShell() {
     $("#loginView").hidden = true;
@@ -306,15 +408,16 @@
       span.textContent = "退出登录";
       btn.onclick = onLogout;
     } else {
-      span.textContent = "输入口令登录";
+      span.textContent = "登录控制台";
       btn.onclick = () => { if (location.hash === "#/" || !location.hash) showLogin(); else location.hash = "#/"; };
     }
     if ($("#themeBtn")) $("#themeBtn").innerHTML = `${icon(currentTheme() === "dark" ? "sun" : "moon")}<span>${currentTheme() === "dark" ? "浅色模式" : "深色模式"}</span>`;
   }
   function clearToken() {
     state.token = "";
+    state.user = "";
     state.sites = null;
-    try { localStorage.removeItem(TOKEN_KEY); } catch (err) {}
+    try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem("gc_user"); } catch (err) {}
   }
   function onLogout() {
     clearToken();
@@ -324,29 +427,61 @@
   }
   async function onLoginSubmit(e) {
     e.preventDefault();
-    const input = $("#loginToken");
-    const token = input.value.trim();
+    const mode = state.authMode;
     const err = $("#loginError");
-    err.hidden = true;
-    if (!token) { err.textContent = "请输入管理口令。"; err.hidden = false; input.focus(); return; }
+    const fail = (msg, sel) => {
+      if (err) { err.textContent = msg; err.hidden = false; }
+      if (sel) { const el = $(sel); if (el) el.focus(); }
+    };
+    if (err) err.hidden = true;
+    const val = (sel) => { const el = $(sel); return el ? String(el.value || "").trim() : ""; };
+    const raw = (sel) => { const el = $(sel); return el ? String(el.value || "") : ""; };
+    const user = val("#authUser");
+    const pass = raw("#authPass");
+    const pass2 = raw("#authPass2");
+    const deploy = raw("#authDeploy");
+    const captcha = val("#authCaptcha");
+    const captchaId = state.captchaId;
+
+    if (mode !== "reset" && !user) { fail(mode === "setup" ? "请设置登录账号。" : "请输入账号。", "#authUser"); return; }
+    if (mode === "setup") {
+      if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,24}$/.test(user)) { fail("账号需为 2–24 位中文、字母、数字或下划线。", "#authUser"); return; }
+      if (pass.length < 6) { fail("密码至少 6 位。", "#authPass"); return; }
+      if (pass !== pass2) { fail("两次输入的密码不一致。", "#authPass2"); return; }
+      if (state.needSetupToken && !deploy) { fail("请填写部署口令（部署时设置的管理口令）。", "#authDeploy"); return; }
+    } else if (mode === "reset") {
+      if (!deploy) { fail("请填写部署口令。", "#authDeploy"); return; }
+      if (pass.length < 6) { fail("新密码至少 6 位。", "#authPass"); return; }
+      if (pass !== pass2) { fail("两次输入的新密码不一致。", "#authPass2"); return; }
+    } else {
+      if (!pass) { fail("请输入密码。", "#authPass"); return; }
+    }
+    if (!/^\d{4}$/.test(captcha)) { fail("请输入验证码图片上的 4 位数字。", "#authCaptcha"); return; }
+    if (!captchaId) { fail("验证码还没加载出来，点一下验证码图片重试。"); return; }
+
     setLoginLoading(true);
     try {
-      const res = await api("/api/admin", { method: "POST", token, body: { action: "sites.list" } });
-      state.token = token;
-      try { localStorage.setItem(TOKEN_KEY, token); } catch (e2) {}
-      state.sites = res.sites || [];
-      input.value = "";
+      let payload;
+      if (mode === "setup") payload = { action: "setup", username: user, password: pass, setupToken: deploy, captchaId, captchaAnswer: captcha };
+      else if (mode === "reset") payload = { action: "reset", setupToken: deploy, password: pass, captchaId, captchaAnswer: captcha };
+      else payload = { action: "login", username: user, password: pass, captchaId, captchaAnswer: captcha };
+      const res = await api("/api/auth", { method: "POST", body: payload });
+      saveSession(res.token, res.username || user);
+      state.sites = null;
       setLoginLoading(false);
       const h = location.hash || "";
-      if (!h || h === "#" || h === "#/" || h === "#/site/demo" || h === "#/deploy") {
+      if (!h || h === "#" || h === "#/" || h === "#/site/demo") {
         try { history.replaceState(null, "", "#/"); } catch (e3) { location.hash = "#/"; }
       }
       await onRoute();
     } catch (ex) {
       setLoginLoading(false);
-      err.textContent = ex.status === 401 ? "管理口令不正确，请再试一次。" : (ex.message || "登录失败，请稍后再试。");
-      err.hidden = false;
-      input.select();
+      if (mode === "setup" && ex.status === 409) { showLogin("管理员账号已经设置过了，请直接登录。"); return; }
+      fail(ex.message || "操作失败，请稍后再试。");
+      const ci = $("#authCaptcha");
+      if (ci) ci.value = "";
+      loadCaptcha();
+      if (ex.message && /验证码/.test(ex.message) && ci) ci.focus();
     }
   }
 
@@ -361,6 +496,7 @@
     if (!parts.length) return { name: "overview", params };
     if (parts[0] === "sites") return { name: "sites", params };
     if (parts[0] === "guide") return { name: "guide", params };
+    if (parts[0] === "settings") return { name: "settings", params };
     if (parts[0] === "deploy") return { name: "deploy", params };
     if (parts[0] === "site" && parts[1]) return { name: "site", id: decodeURIComponent(parts[1]), params };
     return { name: "overview", params };
@@ -399,12 +535,13 @@
     }
     showShell();
     markNav(route.name);
+    if (route.name === "settings") { renderSettings(); return; }
     if (route.name === "overview") { await renderOverview(); return; }
     if (route.name === "sites") { await renderSites(); return; }
     if (route.name === "guide") {
       if (!state.sites) {
         try { await loadSites(); } catch (err) {
-          if (err.status === 401) { clearToken(); showLogin("口令已失效，请重新输入。"); return; }
+          if (err.status === 401) { clearToken(); showLogin("登录已过期，请重新登录。"); return; }
         }
       }
       renderGuide();
@@ -449,7 +586,7 @@
       }
     } catch (err) {
       if (seq !== state.viewSeq) return;
-      if (err.status === 401) { showLogin("这个站点需要口令才能查看。"); return; }
+      if (err.status === 401) { showLogin("这个站点需要登录后查看。"); return; }
       if (err.status === 404) { renderNotFound(id); return; }
       renderErrorView(err.message, () => openSite(id));
       return;
@@ -656,7 +793,7 @@
     const banner = readOnly
       ? `<div class="demo-banner">
           <span><i></i>${s.id === "demo" ? "示例数据 · 只读演示" : "公开看板 · 只读查看"}</span>
-          <a class="btn btn-sm btn-soft" href="${state.token ? "#/" : "#/sites"}">${state.token ? "返回控制台" : "输入口令进入控制台"}</a>
+          <a class="btn btn-sm btn-soft" href="${state.token ? "#/" : "#/sites"}">${state.token ? "返回控制台" : "登录进入控制台"}</a>
         </div>`
       : "";
     const crumb = readOnly
@@ -733,7 +870,7 @@
       <div class="dash-head">
         <div class="dash-title">
           ${crumb}
-          <h1>${esc(s.name)} <span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需口令"}</span></h1>
+          <h1>${esc(s.name)} <span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需登录"}</span></h1>
           <div class="dash-meta">
             <span class="live-pill"><i class="pulse"></i>最近 5 分钟 <b>${fmt(data.realtime.pv)}</b> 次浏览 · <b>${fmt(data.realtime.uv)}</b> 位访客</span>
             <span class="meta-dot"></span><span>更新于 ${timeStr(data.generatedAt)}</span>
@@ -746,6 +883,7 @@
             ${[[1, "今日"], [7, "近 7 天"], [30, "近 30 天"]].map(([d, t]) => `<button type="button" role="tab" aria-selected="${days === d}" data-days="${d}" class="${days === d ? "active" : ""}">${t}</button>`).join("")}
           </div>
           <button class="icon-btn bordered" id="refreshBtn" type="button" title="刷新数据" aria-label="刷新数据">${icon("refresh")}</button>
+          <button class="icon-btn bordered" id="exportBtn" type="button" title="导出 CSV" aria-label="导出 CSV">${icon("download")}</button>
         </div>
       </div>
       ${body}`;
@@ -765,6 +903,8 @@
         rb.classList.remove("is-spinning");
       });
     }
+    const exb = $("#exportBtn");
+    if (exb) exb.addEventListener("click", () => exportSiteCsv(data));
     const ebCopy = $("#ebCopy");
     if (ebCopy) {
       ebCopy.addEventListener("click", async () => {
@@ -1046,7 +1186,7 @@
       sites = await loadSites();
     } catch (err) {
       if (seq !== state.viewSeq) return;
-      if (err.status === 401) { clearToken(); showLogin("口令已失效，请重新输入。"); return; }
+      if (err.status === 401) { clearToken(); showLogin("登录已过期，请重新登录。"); return; }
       $("#ovBody").innerHTML = `<div class="card empty-board"><h3>没能读取站点</h3><p>${esc(err.message)}</p><div class="eb-actions"><button class="btn btn-soft" id="ovRetry" type="button">重试</button></div></div>`;
       const rt = $("#ovRetry");
       if (rt) rt.onclick = renderOverview;
@@ -1134,7 +1274,7 @@
       return `<a class="site-card" href="#/site/${encodeURIComponent(s.id)}">
         <div class="site-card-head">
           <div><div class="site-card-name">${esc(s.name)}</div><div class="site-card-id">${esc(s.id)}</div></div>
-          <span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需口令"}</span>
+          <span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需登录"}</span>
         </div>
         <div class="site-card-domains" title="${esc((s.domains || []).join("，"))}">${esc((s.domains || []).join(" · "))}</div>
         <div class="site-card-metrics">
@@ -1174,7 +1314,7 @@
       sites = await loadSites();
     } catch (err) {
       if (seq !== state.viewSeq) return;
-      if (err.status === 401) { clearToken(); showLogin("口令已失效，请重新输入。"); return; }
+      if (err.status === 401) { clearToken(); showLogin("登录已过期，请重新登录。"); return; }
       $("#view").innerHTML += `<div class="card empty-board"><h3>没能读取站点</h3><p>${esc(err.message)}</p></div>`;
       return;
     }
@@ -1201,7 +1341,7 @@
     }
     list.innerHTML = sites.map((s) => `<div class="site-row" data-id="${esc(s.id)}">
         <div class="site-row-main">
-          <div class="site-row-title"><b>${esc(s.name)}</b><span class="mono">${esc(s.id)}</span><span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需口令"}</span></div>
+          <div class="site-row-title"><b>${esc(s.name)}</b><span class="mono">${esc(s.id)}</span><span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需登录"}</span></div>
           <div class="site-row-domains">${(s.domains || []).map((d) => `<span>${esc(d)}</span>`).join("")}</div>
         </div>
         <div class="site-row-actions">
@@ -1259,7 +1399,7 @@
           <span class="field-hint">每行一个，也可以用逗号分隔；子域名可以写成 *.example.com。只有来自这些域名的上报才会被接收。</span>
         </label>
         <label class="check"><input type="checkbox" id="sfPublic" ${site && site.public ? "checked" : ""}>
-          <span><b>公开看板</b><small>开启后不需要口令，任何人知道站点编号就能查看这个站点的看板。</small></span>
+          <span><b>公开看板</b><small>开启后无需登录，任何人知道站点编号就能查看这个站点的看板。</small></span>
         </label>
         <p class="form-error" id="sfError" hidden></p>
         <div class="modal-actions">
@@ -1396,46 +1536,36 @@
     else for (let i = 0; i < n; i++) buf[i] = Math.floor(Math.random() * 256);
     return buf;
   }
-  function genAdminToken() {
+  function genDeployToken() {
     const abc = "abcdefghijklmnopqrstuvwxyz0123456789";
     const buf = randBytes(24);
     let out = "gc_";
     for (let i = 0; i < buf.length; i++) out += abc[buf[i] % abc.length];
     return out;
   }
-  function genHashSalt() {
-    return Array.from(randBytes(24), (b) => b.toString(16).padStart(2, "0")).join("");
-  }
   function bindDeployGenerators() {
     const admin = $("#genAdmin");
-    const salt = $("#genSalt");
-    if (!admin || !salt) return;
-    admin.value = genAdminToken();
-    salt.value = genHashSalt();
-    $("#genAdminNew").addEventListener("click", () => { admin.value = genAdminToken(); });
-    $("#genSaltNew").addEventListener("click", () => { salt.value = genHashSalt(); });
+    if (!admin) return;
+    admin.value = genDeployToken();
+    $("#genAdminNew").addEventListener("click", () => { admin.value = genDeployToken(); });
     $("#genAdminCopy").addEventListener("click", async () => {
       const ok = await copyText(admin.value);
-      toast(ok ? "管理口令已复制" : "复制失败，请手动选择复制");
-    });
-    $("#genSaltCopy").addEventListener("click", async () => {
-      const ok = await copyText(salt.value);
-      toast(ok ? "哈希盐已复制" : "复制失败，请手动选择复制");
+      toast(ok ? "部署口令已复制" : "复制失败，请手动选择复制");
     });
   }
 
   function renderDeploy() {
     $("#view").innerHTML = `<div class="page-head">
-        <div><h1 class="page-title">部署教程</h1><p class="page-sub">把观潮部署到自己的 EdgeOne Makers 账号：从复制仓库到设置管理口令，照着顺序做一遍即可。</p></div>
+        <div><h1 class="page-title">部署教程</h1><p class="page-sub">把观潮部署到自己的 EdgeOne Makers 账号：复制仓库、创建项目、部署上线，打开域名设置管理员账号即可。</p></div>
         <a class="btn btn-soft btn-sm" href="#/guide">${icon("book")}接入指南</a>
       </div>
       <div class="deploy-flow">
         <span><b>1</b>复制仓库</span>
         <span><b>2</b>创建项目</span>
-        <span><b>3</b>填环境变量</span>
-        <span><b>4</b>开始部署</span>
-        <span><b>5</b>绑定域名</span>
-        <span><b>6</b>登录控制台</span>
+        <span><b>3</b>开始部署</span>
+        <span><b>4</b>绑定域名</span>
+        <span><b>5</b>设置管理员</span>
+        <span><b>6</b>接入站点</span>
       </div>
       <div class="guide-wrap">
         <div class="guide-steps">
@@ -1453,8 +1583,8 @@
             <p>仓库已经包含控制台页面、云函数和统计脚本 <span class="ic">t.js</span>，不需要本地构建。用 CNB 时请保留根目录的 <span class="ic">.cnb.yml</span>，它负责在推送代码后通知 Makers 重新部署；用 Gitee 或 GitHub 时由平台集成触发，保留也没关系。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">3</span><h3>在 Makers 控制台创建项目</h3></div>
-            <p>进入控制台点「创建项目」→「导入 Git 仓库」，选择 Git 平台并完成授权，选中自己的仓库和 <span class="ic">main</span> 分支。配置按下表填写：</p>
+            <div class="step-head"><span class="step-no">3</span><h3>在 Makers 控制台创建项目并部署</h3></div>
+            <p>进入控制台点「创建项目」→「导入 Git 仓库」，选择 Git 平台并完成授权，选中自己的仓库和 <span class="ic">main</span> 分支。配置按下表填写，<b>不需要配置任何环境变量</b>：</p>
             <div class="kv-grid">
               <div><span>项目名称</span><em>任意，例如 guanchao</em></div>
               <div><span>加速区域</span><em>域名已备案选「全球可用区（含中国大陆）」，否则选「全球可用区（不含中国大陆）」</em></div>
@@ -1462,42 +1592,35 @@
               <div><span>生产分支</span><em class="mono">main</em></div>
               <div><span>构建命令</span><em>留空，纯静态页面加云函数，不需要构建</em></div>
             </div>
-            <p>展开「环境变量」，把下一步生成的两个变量填进去。创建时没填也没关系，部署后在「项目设置 → 环境变量」补上，再点一次重新部署即可。</p>
+            <p>点「开始部署」，等待 1~3 分钟。部署成功后可点右上角「预览」拿临时链接，或按下一步绑定自己的域名。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">4</span><h3>设置管理口令和哈希盐</h3></div>
-            <p>观潮靠两个环境变量工作：<span class="ic">ADMIN_TOKEN</span> 是管理口令，登录控制台时输入，也用来查看未公开的看板，由你自己设定并记住；<span class="ic">HASH_SALT</span> 是访客哈希盐，任意足够长的随机串就行，只填进环境变量，不要公开。</p>
-            <div class="deploy-gen">
-              <div class="gen-row">
-                <div class="gen-meta"><b>管理口令</b><span class="mono">ADMIN_TOKEN</span><small>登录控制台时输入它</small></div>
-                <div class="gen-line"><input id="genAdmin" readonly spellcheck="false" aria-label="管理口令"><button class="btn btn-soft btn-sm" id="genAdminNew" type="button">换一个</button><button class="btn btn-primary btn-sm" id="genAdminCopy" type="button">复制</button></div>
-              </div>
-              <div class="gen-row">
-                <div class="gen-meta"><b>访客哈希盐</b><span class="mono">HASH_SALT</span><small>只填进环境变量，不要对外公开</small></div>
-                <div class="gen-line"><input id="genSalt" readonly spellcheck="false" aria-label="访客哈希盐"><button class="btn btn-soft btn-sm" id="genSaltNew" type="button">换一个</button><button class="btn btn-primary btn-sm" id="genSaltCopy" type="button">复制</button></div>
-              </div>
-            </div>
-            <p>复制上面两个值，在 Makers 的「环境变量」里新建两条记录：名称照抄 <span class="ic">ADMIN_TOKEN</span>、<span class="ic">HASH_SALT</span>，值粘贴对应内容。管理口令请自己留一份；万一忘了，在 Makers 控制台的项目设置里重新设置 ADMIN_TOKEN 并重新部署即可。</p>
-          </div>
-          <div class="card guide-step">
-            <div class="step-head"><span class="step-no">5</span><h3>开始部署</h3></div>
-            <p>点击「开始部署」，等待 1~3 分钟，部署状态变成成功即可。点右上角「预览」能拿到一个临时链接，打开看到登录页、输入第 4 步设置的管理口令能进入控制台，就说明部署成功了。</p>
-          </div>
-          <div class="card guide-step">
-            <div class="step-head"><span class="step-no">6</span><h3>绑定自己的域名</h3></div>
+            <div class="step-head"><span class="step-no">4</span><h3>绑定自己的域名</h3></div>
             <p>进入项目的「域名管理」→「添加自定义域名」，按提示到域名解析控制台添加 CNAME 记录；再到 HTTPS 配置里申请免费证书（自动续签）。解析和证书生效后，用 <span class="ic">https://你的域名</span> 打开。</p>
             <p class="muted" style="font-size:12.5px">打不开或提示证书错误，通常是解析或证书还在签发，过几分钟再刷新试试。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">7</span><h3>首次登录，新建站点</h3></div>
-            <p>用自己的域名登录控制台，到「站点」页新建站点：填站点名称和允许的域名（例如 <span class="ic">tools.example.com</span>），拿到站点编号。再按「接入指南」把一行统计脚本放到自己网站的 <span class="ic">&lt;/body&gt;</span> 前，看板出现数据，整条链路就通了。</p>
+            <div class="step-head"><span class="step-no">5</span><h3>首次打开：设置管理员账号</h3></div>
+            <p>打开自己的域名，页面会提示「设置管理员账号」：填一个账号、密码（至少 6 位）和验证码就完成了，以后用它们登录控制台。账号、密码和访客哈希盐都保存在这个站点自己的数据里，<b>不用配置任何环境变量</b>。</p>
+            <p><b>部署口令（可选）</b>：如果想在初始化时确认是你本人、并支持在登录页用部署口令重设密码，可以在 Makers 的「环境变量」里加一条 <span class="ic">ADMIN_TOKEN</span>，值用下面生成的随机串。加了的会在首次打开时多出一个「部署口令」输入框；不加也能正常使用。</p>
+            <div class="deploy-gen">
+              <div class="gen-row">
+                <div class="gen-meta"><b>部署口令</b><span class="mono">ADMIN_TOKEN</span><small>可选；只用于初始化和重设密码</small></div>
+                <div class="gen-line"><input id="genAdmin" readonly spellcheck="false" aria-label="部署口令"><button class="btn btn-soft btn-sm" id="genAdminNew" type="button">换一个</button><button class="btn btn-primary btn-sm" id="genAdminCopy" type="button">复制</button></div>
+              </div>
+            </div>
+            <p class="muted" style="font-size:12.5px">填了环境变量后需要重新部署一次才会生效。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">8</span><h3>之后：改口令与更新代码</h3></div>
+            <div class="step-head"><span class="step-no">6</span><h3>登录控制台，新建站点</h3></div>
+            <p>用账号密码登录控制台，到「站点」页新建站点：填站点名称和允许的域名（例如 <span class="ic">tools.example.com</span>），拿到站点编号。再按「接入指南」把一行统计脚本放到自己网站的 <span class="ic">&lt;/body&gt;</span> 前，看板出现数据，整条链路就通了。</p>
+          </div>
+          <div class="card guide-step">
+            <div class="step-head"><span class="step-no">7</span><h3>之后：改密码与更新代码</h3></div>
             <ul class="deploy-list">
-              <li><span><b>修改管理口令</b>：到控制台「项目设置 → 环境变量」修改 <span class="ic">ADMIN_TOKEN</span>，保存后重新部署一次；新口令生效后旧口令立即作废。</span></li>
+              <li><span><b>修改密码</b>：控制台「设置」页里输入当前密码、新密码和验证码即可；改完后其他设备需重新登录。</span></li>
+              <li><span><b>忘记密码</b>：在登录页点「忘记密码？」，用部署口令重设；没配置部署口令的，按 README 说明在控制台重置。</span></li>
               <li><span><b>更新代码</b>：向仓库 <span class="ic">main</span> 分支推送提交就会自动重新部署；使用 CNB 时不要删除 <span class="ic">.cnb.yml</span>。</span></li>
-              <li><span><b>更换哈希盐</b>：修改 <span class="ic">HASH_SALT</span> 后当天的访客去重会重新计算，已经结算的历史日统计不受影响。</span></li>
             </ul>
           </div>
         </div>
@@ -1512,9 +1635,9 @@
             </ul>
           </div>
           <div class="card">
-            <h4>${icon("shield")}口令与数据</h4>
+            <h4>${icon("shield")}账号与数据</h4>
             <ul>
-              <li class="off">${icon("shield")}<span>管理口令只填在 Makers 环境变量里，不要写进代码仓库</span></li>
+              <li class="off">${icon("shield")}<span>管理员账号密码存在你自己的站点数据里，密码只保存为加盐哈希</span></li>
               <li class="off">${icon("shield")}<span>数据存在你自己的 Makers 项目里，与演示站互不相通</span></li>
               <li class="off">${icon("shield")}<span>模板仓库即正式版，部署后是零数据的干净控制台</span></li>
             </ul>
@@ -1522,15 +1645,175 @@
           <div class="card">
             <h4>${icon("wave")}常见问题</h4>
             <ul>
-              <li>${icon("check")}<span>登录提示「服务端还没有配置管理口令」：ADMIN_TOKEN 还没填，或者填完没有重新部署</span></li>
+              <li>${icon("check")}<span>首次打开要求设置管理员账号：正常现象，按页面提示设置账号、密码和验证码即可</span></li>
+              <li>${icon("check")}<span>登录页有验证码：4 位数字图形验证码，看不清点一下图片换一张</span></li>
               <li>${icon("check")}<span>接入后看板没数据：站点里登记的允许域名要和网站实际访问的域名一致</span></li>
-              <li>${icon("check")}<span>Makers 有免费额度，个人小站一般够用，用量在控制台查看</span></li>
             </ul>
           </div>
         </aside>
       </div>`;
     bindDeployGenerators();
     window.scrollTo(0, 0);
+  }
+
+  /* ================= 设置 ================= */
+
+  function renderSettings() {
+    markNav("settings");
+    const user = state.user || "管理员";
+    $("#view").innerHTML = `<div class="page-head">
+        <div><h1 class="page-title">设置</h1><p class="page-sub">管理登录账号与密码。</p></div>
+      </div>
+      <div class="guide-wrap">
+        <div class="guide-steps">
+          <div class="card guide-step">
+            <div class="step-head"><span class="step-no">1</span><h3>登录账号</h3></div>
+            <p>当前账号：<span class="ic">${esc(user)}</span><span id="deployNote"></span></p>
+            <p class="muted" style="font-size:12.5px">登录有效期为 7 天；修改密码后，其他设备上的登录状态会立即失效。</p>
+          </div>
+          <div class="card guide-step">
+            <div class="step-head"><span class="step-no">2</span><h3>修改密码</h3></div>
+            <form id="pwdForm" class="settings-form" novalidate>
+              <label class="field" for="pwdOld"><span class="field-label">当前密码</span><input id="pwdOld" type="password" autocomplete="current-password" placeholder="请输入当前密码"></label>
+              <label class="field" for="pwdNew"><span class="field-label">新密码</span><input id="pwdNew" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>
+              <label class="field" for="pwdNew2"><span class="field-label">确认新密码</span><input id="pwdNew2" type="password" autocomplete="new-password" placeholder="再输入一次新密码"></label>
+              <label class="field" for="pwdCaptcha"><span class="field-label">验证码</span>
+                <div class="captcha-row"><input id="pwdCaptcha" type="text" inputmode="numeric" maxlength="4" placeholder="输入右侧 4 位数字" autocomplete="off" spellcheck="false"><button type="button" class="captcha-img" id="pwdCaptchaImg" title="看不清？点击换一张" aria-label="图形验证码"></button></div>
+              </label>
+              <p id="pwdError" class="form-error" role="alert" hidden></p>
+              <div class="settings-actions"><button type="submit" class="btn btn-primary" id="pwdBtn">保存新密码</button></div>
+            </form>
+          </div>
+        </div>
+        <aside class="guide-side">
+          <div class="card">
+            <h4>${icon("shield")}安全提示</h4>
+            <ul>
+              <li>${icon("check")}<span>密码只保存为加盐哈希，任何页面和接口都读不回原文</span></li>
+              <li>${icon("check")}<span>部署口令（ADMIN_TOKEN）只用于初始化与重设密码，日常用账号登录</span></li>
+              <li>${icon("check")}<span>忘记密码：在登录页点「忘记密码？」，用部署口令重设</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>${icon("logout")}退出登录</h4>
+            <ul><li>${icon("check")}<span>在公共设备上用完建议退出，并考虑修改密码</span></li></ul>
+            <button class="btn btn-soft btn-block" id="settingsLogout" type="button" style="margin-top:12px">退出登录</button>
+          </div>
+        </aside>
+      </div>`;
+
+    fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status" }) })
+      .then((r) => r.json())
+      .then((st) => {
+        const el = $("#deployNote");
+        if (!el || !st || !st.ok) return;
+        state.needSetupToken = !!st.needSetupToken;
+        el.textContent = st.needSetupToken ? " · 已配置部署口令（忘记密码时可用它重设）" : " · 未配置部署口令（忘记密码只能按 README 重置）";
+      })
+      .catch(() => {});
+
+    let pwdCaptchaId = "";
+    const capBtn = $("#pwdCaptchaImg");
+    const loadPwdCaptcha = async () => {
+      if (!capBtn) return;
+      capBtn.innerHTML = `<span class="captcha-loading">加载中</span>`;
+      try {
+        const res = await fetch("/api/captcha", { cache: "no-store" });
+        const data = await res.json();
+        if (!data || !data.ok || !data.svg) throw new Error("bad");
+        pwdCaptchaId = data.id;
+        capBtn.innerHTML = data.svg;
+      } catch (err) {
+        pwdCaptchaId = "";
+        capBtn.innerHTML = `<span class="captcha-loading">点击重试</span>`;
+      }
+    };
+    if (capBtn) capBtn.addEventListener("click", loadPwdCaptcha);
+    loadPwdCaptcha();
+
+    const form = $("#pwdForm");
+    const pwdErr = $("#pwdError");
+    const pwdFail = (msg, sel) => { if (pwdErr) { pwdErr.textContent = msg; pwdErr.hidden = false; } if (sel) { const el = $(sel); if (el) el.focus(); } };
+    if (form) {
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (pwdErr) pwdErr.hidden = true;
+        const oldPwd = $("#pwdOld").value;
+        const newPwd = $("#pwdNew").value;
+        const newPwd2 = $("#pwdNew2").value;
+        const cap = $("#pwdCaptcha").value.trim();
+        if (!oldPwd) { pwdFail("请输入当前密码。", "#pwdOld"); return; }
+        if (newPwd.length < 6) { pwdFail("新密码至少 6 位。", "#pwdNew"); return; }
+        if (newPwd !== newPwd2) { pwdFail("两次输入的新密码不一致。", "#pwdNew2"); return; }
+        if (!/^\d{4}$/.test(cap)) { pwdFail("请输入验证码图片上的 4 位数字。", "#pwdCaptcha"); return; }
+        if (!pwdCaptchaId) { pwdFail("验证码还没加载出来，点一下验证码图片重试。"); return; }
+        const btn = $("#pwdBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "正在保存…"; }
+        try {
+          const res = await api("/api/auth", { method: "POST", token: state.token, body: { action: "change-password", oldPassword: oldPwd, newPassword: newPwd, captchaId: pwdCaptchaId, captchaAnswer: cap } });
+          saveSession(res.token, res.username || state.user);
+          toast("密码已修改，其他设备需重新登录");
+          renderSettings();
+        } catch (ex) {
+          if (btn) { btn.disabled = false; btn.textContent = "保存新密码"; }
+          if (ex.status === 401) { clearToken(); showLogin("登录已过期，请重新登录。"); return; }
+          pwdFail(ex.message || "保存失败，请稍后再试。");
+          const ci = $("#pwdCaptcha");
+          if (ci) ci.value = "";
+          loadPwdCaptcha();
+        }
+      });
+    }
+    const out = $("#settingsLogout");
+    if (out) out.addEventListener("click", onLogout);
+  }
+
+  /* ================= 导出 CSV ================= */
+
+  function csvCell(v) {
+    const s = v == null ? "" : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportSiteCsv(data) {
+    if (!data) return;
+    const s = data.site || {};
+    const r = data.range || {};
+    const rows = [];
+    rows.push(["观潮流量报表"]);
+    rows.push(["站点", s.name || s.id || "", "站点编号", s.id || "", "统计周期", data.days === 1 ? "今日" : "近 " + data.days + " 天", "导出时间", new Date().toLocaleString("zh-CN", { hour12: false })]);
+    rows.push([]);
+    rows.push(["日期", "浏览量", "访客数", "访问次数"]);
+    for (const d of data.series || []) rows.push([d.d, d.pv, d.uv, d.sessions]);
+    rows.push([]);
+    const block = (title, key, nameFn) => {
+      const list = r[key] || [];
+      if (!list.length) return;
+      rows.push([title, "浏览量"]);
+      for (const [k, v] of list) rows.push([nameFn ? nameFn(k) : k, v]);
+      rows.push([]);
+    };
+    block("热门页面", "pages");
+    block("来源", "refs", prettySource);
+    block("设备", "devices", (k) => DEVICE_NAMES[k] || k);
+    block("浏览器", "browsers", (k) => BROWSER_NAMES[k] || k);
+    block("操作系统", "os", (k) => OS_NAMES[k] || k);
+    block("地区", "countries", countryName);
+    block("自定义事件", "events");
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    try {
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `guanchao-${s.id || "site"}-${data.days || 0}d-${data.today || ""}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      toast("CSV 已开始下载");
+    } catch (err) {
+      toast("导出失败，请更换浏览器再试");
+    }
   }
 
   /* ================= 事件绑定与启动 ================= */
