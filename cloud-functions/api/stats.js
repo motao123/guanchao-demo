@@ -3,7 +3,8 @@ import { buildStats, RANGE_DAYS_MAX } from "./_agg.js";
 import { verifyShare } from "./_share.js";
 
 /* 观潮 · 看板数据：GET /api/stats?site=<id>&days=1|7|30|90[&share=<只读分享令牌>]
-   公开站点（public:true）不登录也能看；其余站点需会话 token（Authorization: Bearer）或该站点的只读分享令牌（query share / 请求头 X-Share-Token） */
+   公开站点（public:true）不登录也能看；其余站点需会话 token（Authorization: Bearer）或该站点的只读分享令牌（query share / 请求头 X-Share-Token）
+   演示版：只读演示账号（role=demo）仅允许读取 demo 站点，其余站点返回 401 */
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -20,7 +21,7 @@ export async function onRequestGet({ request, env }) {
       let shared = false;
       if (share) shared = await verifyShare(db, site.id, share);
       if (!shared) {
-        const denied = await adminDenied(request, env);
+        const denied = await adminDenied(request, env, undefined, { allowDemo: site.id === "demo" });
         if (denied) {
           const msg = share ? "分享链接无效或已过期。" : denied;
           return json({ ok: false, error: msg }, 401);

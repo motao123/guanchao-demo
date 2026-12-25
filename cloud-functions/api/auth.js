@@ -10,6 +10,10 @@ import {
   verifyPassword,
   baseSecret,
   makeSessionToken,
+  makeDemoToken,
+  verifyDemoCredentials,
+  DEMO_USER,
+  DEMO_ROLE,
   checkCaptcha,
 } from "./_auth.js";
 
@@ -85,7 +89,7 @@ export async function onRequestPost({ request, env }) {
       await db.setJSON(AUTH_KEY, record);
       dropAuthCache();
       const token = makeSessionToken(record, env, now);
-      return json({ ok: true, token, username });
+      return json({ ok: true, token, username, role: "admin" });
     }
 
     if (action === "login") {
@@ -98,11 +102,15 @@ export async function onRequestPost({ request, env }) {
       }
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
+      // 只读演示账号（只能查看 demo 站点统计，任何管理接口与改密都会被拒绝）
+      if (verifyDemoCredentials(username, password)) {
+        return json({ ok: true, token: makeDemoToken(auth, env, now), username: DEMO_USER, role: DEMO_ROLE });
+      }
       const userOk = !!username && sameSecret(username, auth.username);
       const passOk = verifyPassword(password, auth.passSalt, auth.passHash);
       if (!userOk || !passOk) return bad("账号或密码不正确。", 401);
       const token = makeSessionToken(auth, env, now);
-      return json({ ok: true, token, username: auth.username });
+      return json({ ok: true, token, username: auth.username, role: "admin" });
     }
 
     if (action === "change-password") {
@@ -124,7 +132,7 @@ export async function onRequestPost({ request, env }) {
       await db.setJSON(AUTH_KEY, next);
       dropAuthCache();
       const token = makeSessionToken(next, env, now);
-      return json({ ok: true, token, username: next.username });
+      return json({ ok: true, token, username: next.username, role: "admin" });
     }
 
     return bad("不支持的操作。");

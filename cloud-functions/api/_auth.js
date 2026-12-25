@@ -5,6 +5,12 @@ import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeE
 
 export const AUTH_KEY = "meta/auth.json";
 
+/* 演示账号：只读查看示例看板；密码公开展示在登录页，不具任何写权限 */
+export const DEMO_USER = "demo";
+export const DEMO_PASSWORD = "guanchao-demo";
+export const DEMO_ROLE = "demo";
+const DEMO_PWD_VER = "demo-readonly";
+
 /* ---------- 管理员账号记录（实例内缓存，写入后 dropAuthCache） ---------- */
 
 let authCache = { at: 0, value: null };
@@ -113,11 +119,35 @@ export function makeSessionToken(auth, env, now = Date.now()) {
   return signPayload(secret, "session", payload);
 }
 
+export function verifyDemoCredentials(username, password) {
+  const h = (v) => createHash("sha256").update(String(v == null ? "" : v)).digest();
+  const userOk = timingSafeEqual(h(username), h(DEMO_USER));
+  const passOk = timingSafeEqual(h(password), h(DEMO_PASSWORD));
+  return userOk && passOk;
+}
+
+export function makeDemoToken(auth, env, now = Date.now()) {
+  const secret = baseSecret(env, auth);
+  const payload = {
+    u: DEMO_USER,
+    v: DEMO_PWD_VER,
+    r: DEMO_ROLE,
+    iat: now,
+    exp: now + SESSION_TTL_MS,
+    n: randomBytes(6).toString("hex"),
+  };
+  return signPayload(secret, "session", payload);
+}
+
 export function verifySessionToken(auth, env, token, now = Date.now()) {
   if (!auth) return null;
   const secret = baseSecret(env, auth);
   const payload = verifyPayload(secret, "session", token, now);
   if (!payload) return null;
+  if (payload.r === DEMO_ROLE) {
+    if (payload.u !== DEMO_USER || payload.v !== DEMO_PWD_VER) return null;
+    return payload;
+  }
   if (payload.u !== auth.username || payload.v !== pwdVerOf(auth)) return null;
   return payload;
 }

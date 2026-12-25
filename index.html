@@ -33,7 +33,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
 </head>
 <body>
   <!-- 图标库 -->
@@ -93,11 +93,15 @@
       </svg>
     </div>
     <div class="login-pane">
-      <form id="loginForm" class="login-card" novalidate>
+      <form id="loginForm" class="login-card" novalidate autocomplete="off">
         <div class="login-card-brand"><img src="./brand/icon-192.png" width="40" height="40" alt=""><span>观潮控制台</span></div>
         <div id="authBox"></div>
-        <div class="login-or"><span>还没有账号？先看演示</span></div>
-        <a class="btn btn-soft btn-block" href="#/site/demo" id="demoLink">打开示例看板</a>
+        <div class="demo-cred" id="demoCred">
+          <div class="demo-cred-head"><b>演示账号</b><span>只读查看示例看板</span></div>
+          <div class="demo-cred-row"><span>账号</span><code>demo</code></div>
+          <div class="demo-cred-row"><span>密码</span><code>guanchao-demo</code></div>
+          <p>请手动输入上方账号、密码和验证码登录；演示账号只能只读查看数据，不能新增、编辑、删除、导出或修改任何配置。</p>
+        </div>
         <p class="login-tip">想把观潮部署到自己的账号？<a class="login-link" href="#/deploy">查看部署教程</a></p>
       </form>
     </div>
@@ -145,6 +149,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

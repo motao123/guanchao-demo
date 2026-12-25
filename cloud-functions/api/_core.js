@@ -504,7 +504,7 @@ export function cleanEventName(raw) {
 
 /* ---------- 管理员鉴权 ---------- */
 
-export async function adminDenied(request, env, bodyToken) {
+export async function adminDenied(request, env, bodyToken, opts = {}) {
   const header = request.headers.get("authorization") || "";
   let token = "";
   if (/^Bearer\s+/i.test(header)) token = header.replace(/^Bearer\s+/i, "").trim();
@@ -519,7 +519,11 @@ export async function adminDenied(request, env, bodyToken) {
     const fresh = await readAuth(db, { refresh: true });
     if (fresh && fresh !== auth) payload = verifySessionToken(fresh, env, token);
   }
-  if (payload) return null;
+  if (payload) {
+    // 只读演示令牌：默认拒绝一切管理操作；仅看板读取（allowDemo）放行
+    if (payload.r === "demo" && !opts.allowDemo) return "演示账号仅支持只读查看。";
+    return null;
+  }
 
   if (!auth) return "还没有设置管理员账号，请先在页面上完成初始化。";
   return "登录已过期，请重新登录。";

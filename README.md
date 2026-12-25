@@ -2,7 +2,7 @@
 
 > 看见每一次到访，不打扰每一位访客。
 
-这是观潮的**演示 / 预览版**，内置一个公开的示例站点 `demo`，用来展示看板长什么样。正式版在仓库 `code_free/guanchao`，不包含任何示例数据与演示入口。
+这是观潮的**演示 / 预览版**，内置示例站点 `demo`，用于展示完整看板（页面结构、图表与示例数据）。访问需要先用只读演示账号登录：登录页会直接显示演示账号与密码，需手动输入并完成图形验证码，不会自动登录或预填表单。登录后只能只读查看示例看板，不能进行任何写操作。正式版在仓库 `code_free/guanchao`，不包含任何示例数据与演示入口。
 
 - 线上地址：https://guanchao-demo.imotao.com/
 - Makers 项目：`guanchao-demo`（`makers-oxgolilvjapz`，Provider Cnb，绑定 CNB 仓库 `code_free/guanchao-demo`，push 到 main 自动部署）
@@ -11,8 +11,10 @@
 
 ## 与正式版的差别
 
-- 本版包含 `cloud-functions/api/_demo.js`，`POST /api/admin {"action":"seed"}` 可生成 / 重置示例站点 `demo`（14 天合成日聚合 + 今日明细）。
-- 登录页有「打开示例看板」入口，侧栏有「示例看板」，未登录即可查看 `#/site/demo`。
+- 本版包含 `cloud-functions/api/_demo.js`，`POST /api/admin {"action":"seed"}` 可生成 / 重置示例站点 `demo`（14 天合成日聚合 + 今日明细，`public: false` 且标记 `demo: true`）。
+- 示例看板不再公开：必须用演示账号登录后查看。演示账号只读（会话载荷 `r: "demo"`），账号与密码显示在登录页底部，需手动输入；不自动登录、不预填表单。
+- 演示会话仅能读取 `demo` 站点的统计；所有 `/api/admin` 操作（新增、编辑、删除、seed、分享令牌等）、`/api/auth` 改密、其他站点统计都会被拒绝；`/api/collect` 对标记 `demo` 的站点直接丢弃，不接受上报写入。
+- 演示前端登录后强制进入 `#/site/demo`，侧栏只保留「示例看板」，隐藏管理入口、分享与导出按钮，只保留周期切换、维度切换、刷新与退出登录等只读浏览交互。
 - 正式版仓库不含 `_demo.js`、没有 `seed` 操作、没有示例站点、登录页与侧栏也没有示例入口，也没有「部署教程」页（`#/deploy` 仅演示版有）；正式版使用独立的 Blob store `guanchao-prod`，部署后是零数据的干净状态。
 - 给人部署用的干净模板是公开仓库 `code_free/guanchao-template`（内容与正式版 `code_free/guanchao` 同步），不要 Fork 本演示仓库去部署。
 
@@ -31,10 +33,18 @@
 - **部署教程**：`#/deploy` 页面无需登录即可查看，从准备账号、Fork 仓库、创建 Makers 项目、部署上线、绑定域名到首次打开设置管理员账号，按步骤走完即可。
 - **界面**：浅色 / 深色双主题；桌面侧边栏 + 移动端抽屉；390px 无横向溢出；无任何外部依赖与第三方字体。
 
+## 演示账号与只读限制
+
+- **演示账号**：`demo` / `guanchao-demo`（公开展示在登录页，只读；管理员账号仍用于维护示例数据，不对外展示）。
+- **登录**：`POST /api/auth {"action":"login","username":"demo","password":"guanchao-demo","captchaId":"…","captchaAnswer":"…"}` 返回 `{ ok, token, username: "demo", role: "demo" }`；演示会话 token 载荷 `r: "demo"`，有效期 7 天。
+- **服务端限制**：演示会话调用 `/api/admin` 一律返回 401「演示账号仅支持只读查看。」；`/api/auth` 的 `change-password` 返回 401；`/api/stats` 仅允许读取 `site=demo`，其他站点返回 401；`site.demo` 的采集上报在 `/api/collect` 直接丢弃（204，不写入）。
+- **前端限制**：演示会话只渲染示例看板，直接访问 `#/`、`#/sites`、`#/settings`、`#/deploy`、其他站点等路由会回到 `#/site/demo`；隐藏管理导航、新建 / 编辑 / 删除、分享与导出按钮；保留周期、维度、刷新与退出登录等只读交互。
+- **示例数据维护**：管理员登录后可用 `POST /api/admin {"action":"seed","force":true}` 重新生成示例数据。
+
 ## 目录结构
 
 ```
-tests/                  自动化测试（node:test + 内存 Blob）：聚合、账号鉴权、采集与统计接口
+tests/                  自动化测试（node:test + 内存 Blob）：聚合、账号鉴权、采集与统计接口、演示只读账号
 index.html              控制台单页（登录 / 总览 / 看板 / 站点 / 接入指南 / 部署教程 / 设置）
 app.js                  前端逻辑与手写 SVG 图表
 style.css               样式（浅色 + 深色主题变量）
@@ -46,11 +56,11 @@ cloud-functions/api/
   collect.js            POST /api/collect   接收事件（sendBeacon / fetch，text/plain JSON）
   stats.js              GET  /api/stats     看板数据（公开站点免登录；私有站点需会话 token 或只读分享令牌）
   admin.js              POST /api/admin     站点增删改查、分享令牌、seed、debug（需会话 token）
-  auth.js               POST /api/auth      管理员初始化、登录、改密码
+  auth.js               POST /api/auth      管理员初始化、登录、改密码；演示账号只读登录（role=demo）
   captcha.js            GET  /api/captcha   4 位图形验证码（SVG）
   _core.js              存储、鉴权、来源判断、UA 解析、路径规范化、时间与地区工具
   _agg.js               聚合（会话 / 跳出 / UV）、小时与日结算、实时视图、范围统计
-  _auth.js              账号记录、密码哈希、会话 token、验证码签名（仅 node:crypto）
+  _auth.js              账号记录、密码哈希、管理员会话 token、演示只读 token、验证码签名（仅 node:crypto）
   _share.js             只读分享令牌：创建、校验、列表、撤销与站点清理
   _demo.js              示例站点数据生成（仅演示版有）
 ```

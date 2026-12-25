@@ -25,6 +25,19 @@
     refreshing: false,
   };
 
+  /* 演示只读会话识别：读取会话 token 载荷里的 r 字段（仅用于界面只读控制，权限由服务端校验） */
+  function isDemoRole() {
+    try {
+      const seg = String((state && state.token) || "").split(".")[0];
+      if (!seg) return false;
+      const pad = seg.replace(/-/g, "+").replace(/_/g, "/");
+      const json = JSON.parse(atob(pad + "===".slice((pad.length + 3) % 4)));
+      return !!json && json.r === "demo";
+    } catch (err) {
+      return false;
+    }
+  }
+
   /* ================= 小工具 ================= */
 
   const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -347,8 +360,8 @@
     } else {
       html = `<h2>进入控制台</h2>
         <p class="login-sub">输入账号、密码和验证码。</p>
-        <label class="field" for="authUser"><span class="field-label">账号</span><input id="authUser" name="username" type="text" placeholder="请输入账号" autocomplete="username" spellcheck="false"></label>
-        <label class="field" for="authPass"><span class="field-label">密码</span><input id="authPass" name="password" type="password" placeholder="请输入密码" autocomplete="current-password"></label>
+        <label class="field" for="authUser"><span class="field-label">账号</span><input id="authUser" name="username" type="text" placeholder="请输入账号" autocomplete="off" spellcheck="false" value=""></label>
+        <label class="field" for="authPass"><span class="field-label">密码</span><input id="authPass" name="password" type="password" placeholder="请输入密码" autocomplete="off" value=""></label>
         ${authCaptchaField()}
         <p id="loginError" class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn btn-primary btn-block" id="loginBtn"><span>进入控制台</span></button>
@@ -390,9 +403,18 @@
     const label = state.authMode === "setup" ? "创建账号并进入" : "进入控制台";
     btn.innerHTML = loading ? `<span>正在验证…</span>` : `<span>${label}</span>`;
   }
+  function syncNavForRole() {
+    const demo = isDemoRole();
+    $$("#nav a").forEach((a) => {
+      if (a.getAttribute("data-nav") !== "demo") a.style.display = demo ? "none" : "";
+    });
+    const sep = $(".nav-sep");
+    if (sep) sep.style.display = demo ? "none" : "";
+  }
   function showShell() {
     $("#loginView").hidden = true;
     $("#shell").hidden = false;
+    syncNavForRole();
     syncSideFoot();
   }
   function syncSideFoot() {
@@ -455,6 +477,11 @@
       saveSession(res.token, res.username || user);
       state.sites = null;
       setLoginLoading(false);
+      if (isDemoRole()) {
+        try { history.replaceState(null, "", "#/site/demo"); } catch (e4) { location.hash = "#/site/demo"; }
+        await onRoute();
+        return;
+      }
       const h = location.hash || "";
       if (!h || h === "#" || h === "#/" || h === "#/site/demo") {
         try { history.replaceState(null, "", "#/"); } catch (e3) { location.hash = "#/"; }
@@ -499,7 +526,27 @@
     const route = parseRoute();
     state.route = route;
 
+    // 演示账号只读：仅允许查看示例看板，其余路由一律回到示例看板
+    if (isDemoRole() && state.token) {
+      if (!(route.name === "site" && route.id === "demo")) {
+        state.siteDays = 7;
+        try { history.replaceState(null, "", "#/site/demo"); } catch (err) { location.hash = "#/site/demo"; return; }
+        state.route = parseRoute();
+      } else {
+        const d = parseInt(route.params.get("days") || "7", 10);
+        state.siteDays = [1, 7, 30, 90].includes(d) ? d : 7;
+      }
+      state.shareToken = "";
+      await openSite("demo");
+      return;
+    }
+
     if (route.name === "site") {
+      // 示例看板需登录：未登录时不发无谓的统计请求，直接显示登录页
+      if (route.id === "demo" && !state.token) {
+        showLogin();
+        return;
+      }
       const d = parseInt(route.params.get("days") || "7", 10);
       state.siteDays = [1, 7, 30, 90].includes(d) ? d : 7;
       state.shareToken = String(route.params.get("share") || "").trim();
@@ -544,14 +591,16 @@
   }
 
   async function openSite(id) {
+    const demo = isDemoRole();
+    if (demo) id = "demo";
     showShell();
     markNav(id === "demo" ? "demo" : "");
     $("#view").innerHTML = dashboardSkeleton();
     window.scrollTo(0, 0);
     const seq = ++state.viewSeq;
-    const share = state.shareToken || "";
+    const share = demo ? "" : state.shareToken || "";
     let data = null;
-    let readOnly = false;
+    let readOnly = demo;
 
     try {
       if (state.token) {
@@ -605,9 +654,11 @@
     state.refreshing = true;
     try {
       const manual = !!(opts && opts.manual);
+      const demo = isDemoRole();
+      const useShare = !demo && readOnly ? state.shareToken : "";
       const data = await api(
-        statsUrl(id, state.siteDays, manual, readOnly ? state.shareToken : ""),
-        readOnly ? {} : { token: state.token }
+        statsUrl(id, state.siteDays, manual, useShare),
+        readOnly && !demo ? {} : { token: state.token }
       );
       if (state.route.name === "site" && state.route.id === id && data.days === state.siteDays) {
         state.lastStats = data;
@@ -823,23 +874,35 @@
     const labels = s && s.labels && typeof s.labels === "object" ? s.labels : {};
     let pageTabs = [];
     let sourceTabs = [];
+    const demoRole = isDemoRole();
 
-    const sharedView = readOnly && state.shareToken;
+    const sharedView = readOnly && !demoRole && state.shareToken;
+    const bannerText = demoRole ? "示例数据 · 只读演示" : sharedView ? "分享看板 · 只读查看" : s.id === "demo" ? "示例数据 · 只读演示" : "公开看板 · 只读查看";
+    const bannerAction = demoRole
+      ? `<button class="btn btn-sm btn-soft" id="demoLogout" type="button">退出登录</button>`
+      : `<a class="btn btn-sm btn-soft" href="${state.token ? "#/" : "#/sites"}">${state.token ? "返回控制台" : "登录进入控制台"}</a>`;
     const banner = readOnly
       ? `<div class="demo-banner">
-          <span><i></i>${sharedView ? "分享看板 · 只读查看" : s.id === "demo" ? "示例数据 · 只读演示" : "公开看板 · 只读查看"}</span>
-          <a class="btn btn-sm btn-soft" href="${state.token ? "#/" : "#/sites"}">${state.token ? "返回控制台" : "登录进入控制台"}</a>
+          <span><i></i>${bannerText}</span>
+          ${bannerAction}
         </div>`
       : "";
     const crumb = readOnly
-      ? `<div class="crumb"><span>公开看板</span></div>`
+      ? `<div class="crumb"><span>${demoRole ? "示例看板" : "公开看板"}</span></div>`
       : `<div class="crumb"><a href="#/">总览</a>${icon("chevron")}<a href="#/sites">站点</a>${icon("chevron")}<span>看板</span></div>`;
     const domains = (s.domains || []).slice(0, 2).map(esc).join("、") || "未设置域名";
 
     let body = "";
     if (empty) {
-      const snip = `<script defer src="${BASE}/t.js" data-site="${esc(s.id)}"><\/script>`;
-      body = `<div class="card empty-board">
+      if (demoRole) {
+        body = `<div class="card empty-board">
+          <div class="eb-icon">${icon("wave")}</div>
+          <h3>示例数据暂未生成</h3>
+          <p>示例数据正在准备中，请稍后再来看看。</p>
+        </div>`;
+      } else {
+        const snip = `<script defer src="${BASE}/t.js" data-site="${esc(s.id)}"><\/script>`;
+        body = `<div class="card empty-board">
         <div class="eb-icon">${icon("wave")}</div>
         <h3>还没有收到访问</h3>
         <p>把下面这段代码放到站点页面里，等第一位访客打开页面，这里就会出现数据。</p>
@@ -849,6 +912,7 @@
         </div>
         <div class="eb-actions"><a class="btn btn-soft" href="#/guide">查看接入指南</a></div>
       </div>`;
+      }
     } else {
       const kpis = `
         <section class="kpis" aria-label="核心指标">
@@ -957,7 +1021,7 @@
       <div class="dash-head">
         <div class="dash-title">
           ${crumb}
-          <h1>${esc(s.name)} <span class="badge ${s.public ? "public" : "private"}">${s.public ? "公开看板" : "需登录"}</span></h1>
+          <h1>${esc(s.name)} <span class="badge ${demoRole ? "plain" : s.public ? "public" : "private"}">${demoRole ? "只读演示" : s.public ? "公开看板" : "需登录"}</span></h1>
           <div class="dash-meta">
             <span class="live-pill"><i class="pulse"></i>最近 5 分钟 <b>${fmt(data.realtime.pv)}</b> 次浏览 · <b>${fmt(data.realtime.uv)}</b> 位访客</span>
             <span class="meta-dot"></span><span>更新于 ${timeStr(data.generatedAt)}</span>
@@ -971,7 +1035,7 @@
             ${[[1, "今日"], [7, "近 7 天"], [30, "近 30 天"], [90, "近 90 天"]].map(([d, t]) => `<button type="button" role="tab" aria-selected="${days === d}" data-days="${d}" class="${days === d ? "active" : ""}">${t}</button>`).join("")}
           </div>
           <button class="icon-btn bordered" id="refreshBtn" type="button" title="刷新数据" aria-label="刷新数据">${icon("refresh")}</button>
-          <button class="icon-btn bordered" id="exportBtn" type="button" title="导出 CSV" aria-label="导出 CSV">${icon("download")}</button>
+          ${demoRole ? "" : `<button class="icon-btn bordered" id="exportBtn" type="button" title="导出 CSV" aria-label="导出 CSV">${icon("download")}</button>`}
         </div>
       </div>
       ${body}`;
@@ -994,6 +1058,8 @@
     }
     const exb = $("#exportBtn");
     if (exb) exb.addEventListener("click", () => exportSiteCsv(data));
+    const dlb = $("#demoLogout");
+    if (dlb) dlb.addEventListener("click", onLogout);
     const sb = $("#shareBtn");
     if (sb) {
       sb.addEventListener("click", async () => {

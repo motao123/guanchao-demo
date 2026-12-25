@@ -18,7 +18,8 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal(again.skipped, true);
 
   const site = await db.get("meta/site/demo.json", { type: "json" });
-  assert.equal(site.public, true);
+  assert.equal(site.public, false);
+  assert.equal(site.demo, true);
   assert.equal(site.goal, "复制代码");
   assert.ok(site.labels["/"] && site.labels["/posts/2026-review"]);
   const stats = await buildStats(db, site, 7, now, { fresh: true });

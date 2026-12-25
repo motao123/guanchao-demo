@@ -215,7 +215,7 @@ export async function seedDemo(db, now, { force = false } = {}) {
     name: "示例站点",
     domains: ["demo.guanchao"],
     tz: TZ,
-    public: true,
+    public: false,
     demo: true,
     goal: "复制代码",
     labels: {

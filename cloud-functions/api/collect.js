@@ -109,6 +109,8 @@ export async function onRequestPost({ request, env }) {
     const db = getDb();
     const site = await getSite(db, siteId);
     if (!site) return reply({ ok: false, error: "没有找到这个站点编号。" }, 404);
+    // 演示站示例数据只读：拒绝任何上报写入，防止示例数据被直接请求改动
+    if (site.demo) return noContent();
 
     const host = requestHost(request);
     if (!hostAllowed(site, host)) return reply({ ok: false, error: "当前来源域名不在这个站点的允许列表里。" }, 403);
