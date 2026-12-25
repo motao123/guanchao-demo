@@ -133,6 +133,13 @@ const EVENT_PROPS = {
 const TZ = "Asia/Shanghai";
 const TZ_OFFSET = 8 * 3600 * 1000;
 
+// 浏览器语言与屏幕宽度档位：与访客所在地区、设备类型大致对应，让看板分布更真实
+function clientSignals(client, country) {
+  const lg = country === "US" || country === "GB" ? "en-us" : country === "JP" ? "ja-jp" : "zh-cn";
+  const sb = client.d === "mobile" ? (country === "US" ? "sm" : "xs") : client.d === "tablet" ? "md" : client.o === "linux" ? "lg" : "xl";
+  return { lg, sb };
+}
+
 function hexId(rng) {
   const chars = "0123456789abcdef";
   let s = "";
@@ -178,6 +185,7 @@ function sessionsForDay(rng, dayIndex, visitors) {
     const ref = pick(rng, REFS);
     const country = pick(rng, COUNTRIES);
     const campaign = pick(rng, CAMPAIGNS);
+    const sig = clientSignals(client, country);
 
     // 约 56% 的会话走常见阅读路线，让漏斗与常见路径有稳定样本
     if (rng() < 0.56) {
@@ -194,6 +202,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
           };
           if (TITLES[page]) ev.ti = TITLES[page];
           if (k === 0 && campaign) ev.u = campaign;
+          ev.lg = sig.lg;
+          ev.sb = sig.sb;
           events.push(ev);
           t += Math.floor(45000 + rng() * 200000);
         } else {
@@ -221,6 +231,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
       };
       if (TITLES[page]) ev.ti = TITLES[page];
       if (k === 0 && campaign) ev.u = campaign;
+      ev.lg = sig.lg;
+      ev.sb = sig.sb;
       events.push(ev);
       page = pick(rng, PAGES);
       t += Math.floor(30000 + rng() * 240000);
@@ -284,6 +296,10 @@ export async function seedDemo(db, now, { force = false } = {}) {
     demo: true,
     goal: "复制代码",
     funnel: ["/", "/posts/weather-page", "复制代码"],
+    notes: [
+      { d: shiftDate(firstDate, 4), t: "发布「工具箱介绍」" },
+      { d: shiftDate(firstDate, 10), t: "公众号发文 · 年终回顾" },
+    ],
     labels: {
       "/": "首页",
       "/posts/2026-review": "2026 年终回顾",

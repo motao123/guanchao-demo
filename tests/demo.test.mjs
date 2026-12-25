@@ -62,4 +62,10 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   const month = await buildStats(db, site, 30, now, { fresh: true });
   assert.ok(month.range.retention && month.range.retention.rows.length >= 2, JSON.stringify(month.range.retention));
   assert.equal(month.range.retention.rows[0].rates[0], 100);
+  // 语言、屏幕尺寸、页面阅读与慢页面明细、事件标注
+  assert.ok(stats.range.languages.length >= 2, JSON.stringify(stats.range.languages));
+  assert.ok(stats.range.screens.length >= 2, JSON.stringify(stats.range.screens));
+  assert.ok(stats.range.read.pages.length > 0, JSON.stringify(stats.range.read.pages));
+  assert.ok(stats.range.perf.pages.length > 0, JSON.stringify(stats.range.perf.pages));
+  assert.ok(stats.notes.length >= 1, JSON.stringify(stats.notes));
 });
