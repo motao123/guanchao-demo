@@ -80,4 +80,13 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal(stats.prevSeries.length, stats.series.length);
   assert.ok(stats.realtime.minutes.length === 30 || stats.realtime.minutes.length === 0);
   assert.ok(Array.isArray(stats.realtime.pages));
+  // 页面表现（每页访问次数 / 跳出 / 平均停留）与脚本错误
+  assert.ok(stats.range.pageStats.length > 0, JSON.stringify(stats.range.pageStats));
+  const ps = stats.range.pageStats[0];
+  assert.equal(ps.length, 5);
+  assert.ok(ps[1] >= ps[2] && ps[2] >= ps[3]);
+  assert.ok(stats.range.errors.length > 0, JSON.stringify(stats.range.errors));
+  assert.ok(stats.range.errorPages.length > 0, JSON.stringify(stats.range.errorPages));
+  assert.equal(stats.range.goals[0].series.length, stats.series.length);
+  assert.equal(stats.prevSeries[0].sessions, stats.prevSeries[0].sessions | 0);
 });

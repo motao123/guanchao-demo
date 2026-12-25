@@ -252,6 +252,25 @@ function sessionsForDay(rng, dayIndex, visitors) {
     }
     addSignals(events, rng, vid, client, country, tStart, page);
   }
+
+  // 脚本错误样本：每天几条，集中在一两个页面
+  const errMsgs = [
+    "TypeError: Cannot read properties of undefined (reading 'map')",
+    "ReferenceError: gtag is not defined",
+    "TypeError: Failed to fetch",
+    "未处理的 Promise 拒绝 · 加载评论失败",
+  ];
+  const errPages = ["/posts/weather-page", "/posts/toolbox", "/"];
+  const errCount = 2 + Math.floor(rng() * 4);
+  for (let i = 0; i < errCount; i++) {
+    const t = dayStartOf(dayIndex) + Math.floor(rng() * 20 + 2) * 3600000 + Math.floor(rng() * 60) * 60000;
+    const msg = errMsgs[Math.floor(rng() * errMsgs.length)];
+    const page = errPages[Math.floor(rng() * errPages.length)];
+    events.push({
+      t, k: "x", p: page, m: msg, r: "", d: "desktop", b: "chrome", o: "windows",
+      h: hourInTz(t, TZ), v: visitors[Math.floor(rng() * visitors.length)],
+    });
+  }
   return events;
 }
 
