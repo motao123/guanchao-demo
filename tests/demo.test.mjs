@@ -89,4 +89,20 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.errorPages.length > 0, JSON.stringify(stats.range.errorPages));
   assert.equal(stats.range.goals[0].series.length, stats.series.length);
   assert.equal(stats.prevSeries[0].sessions, stats.prevSeries[0].sessions | 0);
+  // 新老访客逐日、事件/页面分析明细、漏斗每日完成与推广明细
+  assert.equal(typeof stats.series[0].newUv, "number");
+  assert.equal(typeof stats.series[0].returningUv, "number");
+  assert.deepEqual(stats.range.funnel.series.length, stats.series.length);
+  assert.ok(stats.range.funnel.series.reduce((a, b) => a + b, 0) > 0);
+  assert.ok(stats.range.utms.length > 0, JSON.stringify(stats.range.utms));
+  assert.ok(stats.range.utms[0].length === 4);
+  assert.ok(stats.range.utms[0][0] && stats.range.utms[0][3] > 0);
+  assert.ok(stats.range.eventDetail.length > 0, JSON.stringify(stats.range.eventDetail.map((x) => x.name)));
+  const evd = stats.range.eventDetail[0];
+  assert.equal(evd.series.length, stats.series.length);
+  assert.ok(evd.props.length >= 0);
+  assert.ok(stats.range.pageDetail.length > 0, JSON.stringify(stats.range.pageDetail.map((x) => x.page)));
+  const pd = stats.range.pageDetail[0];
+  assert.equal(pd.series.length, stats.series.length);
+  assert.ok(pd.pv >= pd.sessions && pd.sessions >= pd.bounces);
 });
