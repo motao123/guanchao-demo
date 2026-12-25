@@ -19,6 +19,8 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
 
   const site = await db.get("meta/site/demo.json", { type: "json" });
   assert.equal(site.public, true);
+  assert.equal(site.goal, "复制代码");
+  assert.ok(site.labels["/"] && site.labels["/posts/2026-review"]);
   const stats = await buildStats(db, site, 7, now, { fresh: true });
   const camp = Object.fromEntries(stats.range.campaigns);
   assert.ok(camp["wechat / social / 年终回顾"] > 0, JSON.stringify(stats.range.campaigns));
@@ -30,4 +32,9 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal("v" in stats.recent[0], false);
   assert.equal(stats.range.newUv + stats.range.returningUv, stats.range.uv);
   assert.ok(stats.range.returningUv > 0);
+  assert.equal(stats.range.goal.name, "复制代码");
+  assert.ok(stats.range.goal.conversions > 0, JSON.stringify(stats.range.goal));
+  assert.ok(stats.range.goal.rate > 0);
+  assert.ok(stats.range.props.length > 0);
+  assert.ok(stats.range.props.some(([k, v]) => k.startsWith("复制代码 · lang=") && v > 0), JSON.stringify(stats.range.props));
 });

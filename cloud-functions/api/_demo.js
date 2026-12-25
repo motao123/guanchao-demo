@@ -96,6 +96,12 @@ const CAMPAIGNS = [
   ["github / referral", 2],
 ];
 
+const EVENT_PROPS = {
+  "复制代码": [{ lang: "zh" }, { lang: "en" }],
+  "展开全文": [{ section: "正文" }],
+  "切换主题": [{ theme: "dark" }, { theme: "light" }],
+};
+
 const TZ = "Asia/Shanghai";
 const TZ_OFFSET = 8 * 3600 * 1000;
 
@@ -148,7 +154,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
     }
     if (rng() < 0.16) {
       const evName = pick(rng, EVENTS);
-      events.push({
+      const props = EVENT_PROPS[evName];
+      const evt = {
         t: t + 4000,
         k: "e",
         e: evName,
@@ -160,7 +167,9 @@ function sessionsForDay(rng, dayIndex, visitors) {
         c: country,
         h: hourInTz(t + 4000, TZ),
         v: vid,
-      });
+      };
+      if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
+      events.push(evt);
     }
   }
   return events;
@@ -208,6 +217,15 @@ export async function seedDemo(db, now, { force = false } = {}) {
     tz: TZ,
     public: true,
     demo: true,
+    goal: "复制代码",
+    labels: {
+      "/": "首页",
+      "/posts/2026-review": "2026 年终回顾",
+      "/posts/weather-page": "天气页实践",
+      "/posts/edgeone-notes": "EdgeOne 部署笔记",
+      "/posts/toolbox": "工具箱介绍",
+      "/archive": "归档",
+    },
     createdAt: now - 15 * 86400000,
     updatedAt: now,
   };
