@@ -68,4 +68,16 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.read.pages.length > 0, JSON.stringify(stats.range.read.pages));
   assert.ok(stats.range.perf.pages.length > 0, JSON.stringify(stats.range.perf.pages));
   assert.ok(stats.notes.length >= 1, JSON.stringify(stats.notes));
+  // 多转化目标、渠道归类、转化来源归因、上期序列与实时分钟序列
+  assert.deepEqual(stats.range.goals.map((g) => g.name), ["复制代码", "/posts/toolbox", "切换主题"]);
+  assert.ok(stats.range.goals[0].conversions > 0);
+  assert.ok(stats.range.goals[0].sources.length > 0, JSON.stringify(stats.range.goals[0].sources));
+  assert.ok(stats.range.channels.length >= 2, JSON.stringify(stats.range.channels));
+  const chSum = stats.range.channels.reduce((a, b) => a + b[1], 0);
+  assert.ok(chSum > 0 && chSum <= stats.range.sessions);
+  assert.ok(stats.range.funnel.sources.length > 0, JSON.stringify(stats.range.funnel.sources));
+  assert.ok(stats.range.funnel.sourceTotal >= stats.range.funnel.sources.reduce((a, b) => a + b[1], 0));
+  assert.equal(stats.prevSeries.length, stats.series.length);
+  assert.ok(stats.realtime.minutes.length === 30 || stats.realtime.minutes.length === 0);
+  assert.ok(Array.isArray(stats.realtime.pages));
 });

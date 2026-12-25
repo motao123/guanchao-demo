@@ -114,6 +114,9 @@ const EVENTS = [
   ["复制代码", 22],
   ["展开全文", 15],
   ["切换主题", 8],
+  ["外链 · github.com", 6],
+  ["下载 · 2026 年度报告.pdf", 5],
+  ["下载 · 工具箱清单.txt", 3],
 ];
 const CAMPAIGNS = [
   ["", 74],
@@ -295,6 +298,7 @@ export async function seedDemo(db, now, { force = false } = {}) {
     public: false,
     demo: true,
     goal: "复制代码",
+    goals: ["复制代码", "/posts/toolbox", "切换主题"],
     funnel: ["/", "/posts/weather-page", "复制代码"],
     notes: [
       { d: shiftDate(firstDate, 4), t: "发布「工具箱介绍」" },
