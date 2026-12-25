@@ -26,4 +26,8 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.entries.length >= 3);
   assert.ok(stats.range.exits.length >= 3);
   assert.ok(stats.range.sessions > 0);
+  assert.ok(stats.recent.length > 0 && stats.recent.length <= 15);
+  assert.equal("v" in stats.recent[0], false);
+  assert.equal(stats.range.newUv + stats.range.returningUv, stats.range.uv);
+  assert.ok(stats.range.returningUv > 0);
 });
