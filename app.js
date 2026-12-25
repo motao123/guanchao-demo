@@ -1984,7 +1984,7 @@
         }
       });
     }
-    $("[data-share-days]", body).forEach((sel) => {
+    $$("[data-share-days]", body).forEach((sel) => {
       sel.addEventListener("change", async () => {
         sel.disabled = true;
         try {
@@ -1998,7 +1998,7 @@
         }
       });
     });
-    $("[data-share-revoke]", body).forEach((btn) => {
+    $$("[data-share-revoke]", body).forEach((btn) => {
       btn.addEventListener("click", async () => {
         const tk = btn.getAttribute("data-share-revoke");
         btn.disabled = true;
