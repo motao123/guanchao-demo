@@ -342,6 +342,9 @@ export async function onRequestPost({ request, env }) {
           updatedAt: Number(raw.updatedAt) || now,
         };
         if (hook) site.hook = hook;
+        // 演示站点标记：导入备份时保留原有演示标记（或备份里带 demo: true 的 demo 站点），避免示例站点被恢复成普通站点
+        const prevRec = await db.get(siteKey(id), { type: "json", consistency: "strong" }).catch(() => null);
+        if ((prevRec && prevRec.demo) || (raw.demo === true && id === "demo")) site.demo = true;
         await db.setJSON(siteKey(id), site);
         importedIds.add(id);
         sitesOk += 1;
