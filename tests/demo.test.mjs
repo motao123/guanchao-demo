@@ -21,6 +21,7 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal(site.public, false);
   assert.equal(site.demo, true);
   assert.equal(site.goal, "复制代码");
+  assert.deepEqual(site.funnel, ["/", "/posts/weather-page", "复制代码"]);
   assert.ok(site.labels["/"] && site.labels["/posts/2026-review"]);
   const stats = await buildStats(db, site, 7, now, { fresh: true });
   const camp = Object.fromEntries(stats.range.campaigns);
@@ -38,4 +39,15 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.goal.rate > 0);
   assert.ok(stats.range.props.length > 0);
   assert.ok(stats.range.props.some(([k, v]) => k.startsWith("复制代码 · lang=") && v > 0), JSON.stringify(stats.range.props));
+  // 漏斗、常见路径、标题与热力图
+  assert.equal(stats.range.funnel.entered > 0, true);
+  assert.equal(stats.range.funnel.completed > 0, true);
+  assert.equal(stats.range.funnel.steps.length, 3);
+  assert.ok(stats.range.journeys.length > 0);
+  assert.ok(stats.range.journeys.some(([seq]) => seq.join(">") === "/>/posts/weather-page"), JSON.stringify(stats.range.journeys));
+  assert.equal(stats.range.titles["/posts/css-tricks"], "几个顺手的 CSS 技巧");
+  assert.equal(stats.range.heat.length, 7);
+  assert.ok(stats.range.heat.flat().some((v) => v > 0));
+  assert.equal(stats.range.durHist.reduce((a, b) => a + b, 0) > 0, true);
+  assert.equal(stats.range.depthHist.reduce((a, b) => a + b, 0) > 0, true);
 });

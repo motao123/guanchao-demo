@@ -39,6 +39,34 @@ const PAGES = [
   ["/posts/reading-list", 3],
 ];
 
+// 页面标题（自动采集示例）：未设置别名的页面在看板里显示标题而不是路径
+const TITLES = {
+  "/": "观潮笔记 · 首页",
+  "/posts/2026-review": "2026 年终回顾",
+  "/posts/weather-page": "天气页实践：给静态站加一点实时感",
+  "/posts/edgeone-notes": "用 EdgeOne Makers 部署静态站",
+  "/posts/toolbox": "我的在线工具箱",
+  "/posts/css-tricks": "几个顺手的 CSS 技巧",
+  "/archive": "文章归档",
+  "/tags/notes": "笔记 · 标签",
+  "/tags/frontend": "前端 · 标签",
+  "/about": "关于我",
+  "/posts/reading-list": "在读清单",
+};
+
+// 常见阅读路线：以 / 开头是页面，其余是事件名；示例站点漏斗为「/ → /posts/weather-page → 复制代码」
+const FLOWS = [
+  [["/", "/posts/weather-page", "复制代码"], 15],
+  [["/", "/posts/weather-page"], 8],
+  [["/", "/posts/2026-review"], 12],
+  [["/", "/archive", "/posts/toolbox"], 9],
+  [["/posts/weather-page", "复制代码"], 6],
+  [["/", "/posts/edgeone-notes", "/posts/toolbox", "复制代码"], 5],
+  [["/", "/posts/2026-review", "复制代码"], 5],
+  [["/tags/frontend", "/posts/css-tricks"], 5],
+  [["/", "/about"], 4],
+];
+
 const REFS = [
   ["", 44],
   ["baidu.com", 17],
@@ -128,25 +156,49 @@ function sessionsForDay(rng, dayIndex, visitors) {
     const min = Math.floor(rng() * 60);
     const sec = Math.floor(rng() * 60);
     let t = dayStartOf(dayIndex) + hour * 3600000 + min * 60000 + sec * 1000;
-    const n = pick(rng, PV_COUNTS);
     const client = pick(rng, CLIENTS);
     const ref = pick(rng, REFS);
     const country = pick(rng, COUNTRIES);
     const campaign = pick(rng, CAMPAIGNS);
+
+    // 约 56% 的会话走常见阅读路线，让漏斗与常见路径有稳定样本
+    if (rng() < 0.56) {
+      const flow = pick(rng, FLOWS);
+      let page = "/";
+      for (let k = 0; k < flow.length; k++) {
+        const step = flow[k];
+        if (step.charAt(0) === "/") {
+          page = step;
+          const ev = {
+            t, k: "p", p: page, r: k === 0 ? ref : "", d: client.d, b: client.b, o: client.o, c: country,
+            h: hourInTz(t, TZ), v: vid,
+          };
+          if (TITLES[page]) ev.ti = TITLES[page];
+          if (k === 0 && campaign) ev.u = campaign;
+          events.push(ev);
+          t += Math.floor(45000 + rng() * 200000);
+        } else {
+          const evt = {
+            t, k: "e", e: step, p: page, r: "", d: client.d, b: client.b, o: client.o, c: country,
+            h: hourInTz(t, TZ), v: vid,
+          };
+          const props = EVENT_PROPS[step];
+          if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
+          events.push(evt);
+          t += Math.floor(12000 + rng() * 60000);
+        }
+      }
+      continue;
+    }
+
+    const n = pick(rng, PV_COUNTS);
     let page = pick(rng, PAGES);
     for (let k = 0; k < n; k++) {
       const ev = {
-        t,
-        k: "p",
-        p: page,
-        r: k === 0 ? ref : "",
-        d: client.d,
-        b: client.b,
-        o: client.o,
-        c: country,
-        h: hourInTz(t, TZ),
-        v: vid,
+        t, k: "p", p: page, r: k === 0 ? ref : "", d: client.d, b: client.b, o: client.o, c: country,
+        h: hourInTz(t, TZ), v: vid,
       };
+      if (TITLES[page]) ev.ti = TITLES[page];
       if (k === 0 && campaign) ev.u = campaign;
       events.push(ev);
       page = pick(rng, PAGES);
@@ -156,17 +208,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
       const evName = pick(rng, EVENTS);
       const props = EVENT_PROPS[evName];
       const evt = {
-        t: t + 4000,
-        k: "e",
-        e: evName,
-        p: page,
-        r: "",
-        d: client.d,
-        b: client.b,
-        o: client.o,
-        c: country,
-        h: hourInTz(t + 4000, TZ),
-        v: vid,
+        t: t + 4000, k: "e", e: evName, p: page, r: "", d: client.d, b: client.b, o: client.o, c: country,
+        h: hourInTz(t + 4000, TZ), v: vid,
       };
       if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
       events.push(evt);
@@ -218,6 +261,7 @@ export async function seedDemo(db, now, { force = false } = {}) {
     public: false,
     demo: true,
     goal: "复制代码",
+    funnel: ["/", "/posts/weather-page", "复制代码"],
     labels: {
       "/": "首页",
       "/posts/2026-review": "2026 年终回顾",
