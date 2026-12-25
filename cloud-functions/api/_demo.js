@@ -319,6 +319,11 @@ export async function seedDemo(db, now, { force = false } = {}) {
     goal: "复制代码",
     goals: ["复制代码", "/posts/toolbox", "切换主题"],
     funnel: ["/", "/posts/weather-page", "复制代码"],
+    groups: [
+      { p: "/posts", n: "文章" },
+      { p: "/tags", n: "标签" },
+      { p: "/archive", n: "归档" },
+    ],
     notes: [
       { d: shiftDate(firstDate, 4), t: "发布「工具箱介绍」" },
       { d: shiftDate(firstDate, 10), t: "公众号发文 · 年终回顾" },

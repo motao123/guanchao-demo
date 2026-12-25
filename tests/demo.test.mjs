@@ -105,4 +105,14 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   const pd = stats.range.pageDetail[0];
   assert.equal(pd.series.length, stats.series.length);
   assert.ok(pd.pv >= pd.sessions && pd.sessions >= pd.bounces);
+  // 分群表现、页面分组与单日对比昨日
+  assert.ok(stats.range.segments.devices.length >= 2, JSON.stringify(stats.range.segments.devices));
+  assert.ok(stats.range.segments.channels.length >= 2, JSON.stringify(stats.range.segments.channels));
+  const segSum = stats.range.segments.devices.reduce((a, b) => a + b[1], 0);
+  assert.equal(segSum, stats.range.pv);
+  assert.ok(stats.range.pageGroups.length >= 2, JSON.stringify(stats.range.pageGroups));
+  assert.ok(stats.range.pageGroups.some((g) => g[0] === "文章" && g[1] > 0));
+  const oneDay = await buildStats(db, site, 1, now, { fresh: true });
+  assert.equal(oneDay.prevHours.length, 24);
+  assert.ok(oneDay.prevHours.reduce((a, b) => a + b, 0) > 0);
 });
