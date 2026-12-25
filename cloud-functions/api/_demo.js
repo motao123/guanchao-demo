@@ -79,6 +79,12 @@ const REFS = [
   ["juejin.cn", 3],
   ["blog.csdn.net", 2],
   ["sogou.com", 2],
+  // AI 助手 / AI 搜索来源（示例样本，让看板「AI 引流」卡片有数据）
+  ["chatgpt.com", 1],
+  ["doubao.com", 1],
+  ["kimi.moonshot.cn", 1],
+  ["perplexity.ai", 1],
+  ["deepseek.com", 1],
 ];
 
 const CLIENTS = [
@@ -269,6 +275,17 @@ function sessionsForDay(rng, dayIndex, visitors) {
     events.push({
       t, k: "x", p: page, m: msg, r: "", d: "desktop", b: "chrome", o: "windows",
       h: hourInTz(t, TZ), v: visitors[Math.floor(rng() * visitors.length)],
+    });
+  }
+  // 体验信号样本：每天 1–4 次连续快速点击，集中在几个按钮与链接上
+  const rageEls = ["按钮 复制代码", "按钮 展开全文", "按钮 切换主题", "链接 返回顶部", "按钮 订阅更新"];
+  const ragePages = ["/posts/weather-page", "/posts/toolbox", "/", "/posts/2026-review"];
+  const rageCount = 1 + Math.floor(rng() * 4);
+  for (let i = 0; i < rageCount; i++) {
+    const t = dayStartOf(dayIndex) + Math.floor(rng() * 20 + 2) * 3600000 + Math.floor(rng() * 60) * 60000;
+    events.push({
+      t, k: "f", f: "rage", el: rageEls[Math.floor(rng() * rageEls.length)], p: ragePages[Math.floor(rng() * ragePages.length)],
+      r: "", d: "desktop", b: "chrome", o: "windows", h: hourInTz(t, TZ), v: visitors[Math.floor(rng() * visitors.length)],
     });
   }
   return events;

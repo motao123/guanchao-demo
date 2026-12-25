@@ -95,8 +95,18 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.deepEqual(stats.range.funnel.series.length, stats.series.length);
   assert.ok(stats.range.funnel.series.reduce((a, b) => a + b, 0) > 0);
   assert.ok(stats.range.utms.length > 0, JSON.stringify(stats.range.utms));
-  assert.ok(stats.range.utms[0].length === 4);
+  assert.ok(stats.range.utms[0].length === 5);
   assert.ok(stats.range.utms[0][0] && stats.range.utms[0][3] > 0);
+  assert.ok(stats.range.utms.some((u) => u[4]), JSON.stringify(stats.range.utms));
+  // AI 引流、体验信号与到访天数分布
+  assert.ok(stats.range.ai && stats.range.ai.pv > 0, JSON.stringify(stats.range.ai));
+  assert.ok(stats.range.ai.sources.length >= 3, JSON.stringify(stats.range.ai.sources));
+  assert.ok(stats.range.ai.pages.length > 0);
+  assert.ok(stats.range.frust && stats.range.frust.rage > 0, JSON.stringify(stats.range.frust));
+  assert.ok(stats.range.frust.els.length > 0 && stats.range.frust.pages.length > 0);
+  const vdSum = (stats.range.visitDays || []).reduce((a, b) => a + b, 0);
+  assert.ok(vdSum > 0 && vdSum <= stats.range.uv);
+  assert.ok((stats.range.visitDays || []).slice(0, 2).every((n) => n > 0), JSON.stringify(stats.range.visitDays));
   assert.ok(stats.range.eventDetail.length > 0, JSON.stringify(stats.range.eventDetail.map((x) => x.name)));
   const evd = stats.range.eventDetail[0];
   assert.equal(evd.series.length, stats.series.length);
