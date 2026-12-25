@@ -87,6 +87,14 @@ const EVENTS = [
   ["展开全文", 15],
   ["切换主题", 8],
 ];
+const CAMPAIGNS = [
+  ["", 74],
+  ["wechat / social / 年终回顾", 9],
+  ["zhihu / referral / 天气页实践", 5],
+  ["xiaohongshu / social / 工具集", 4],
+  ["baidu / cpc / 品牌词", 4],
+  ["github / referral", 2],
+];
 
 const TZ = "Asia/Shanghai";
 const TZ_OFFSET = 8 * 3600 * 1000;
@@ -118,9 +126,10 @@ function sessionsForDay(rng, dayIndex, visitors) {
     const client = pick(rng, CLIENTS);
     const ref = pick(rng, REFS);
     const country = pick(rng, COUNTRIES);
+    const campaign = pick(rng, CAMPAIGNS);
     let page = pick(rng, PAGES);
     for (let k = 0; k < n; k++) {
-      events.push({
+      const ev = {
         t,
         k: "p",
         p: page,
@@ -131,7 +140,9 @@ function sessionsForDay(rng, dayIndex, visitors) {
         c: country,
         h: hourInTz(t, TZ),
         v: vid,
-      });
+      };
+      if (k === 0 && campaign) ev.u = campaign;
+      events.push(ev);
       page = pick(rng, PAGES);
       t += Math.floor(30000 + rng() * 240000);
     }

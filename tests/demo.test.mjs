@@ -1,0 +1,29 @@
+/* 观潮 · 演示数据生成测试（仅演示版） */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { memoryDb } from "./helpers.mjs";
+import { seedDemo } from "../cloud-functions/api/_demo.js";
+import { buildStats, dropLiveCache } from "../cloud-functions/api/_agg.js";
+
+test("演示数据包含推广渠道与入口/退出，且重复调用安全", async () => {
+  dropLiveCache();
+  const db = memoryDb();
+  const now = Date.UTC(2026, 11, 25, 6, 0, 0); // 北京时间 14:00
+  const r = await seedDemo(db, now);
+  assert.equal(r.skipped, false);
+  assert.equal(r.days, 14);
+  assert.ok(r.todayEvents > 0);
+
+  const again = await seedDemo(db, now);
+  assert.equal(again.skipped, true);
+
+  const site = await db.get("meta/site/demo.json", { type: "json" });
+  assert.equal(site.public, true);
+  const stats = await buildStats(db, site, 7, now, { fresh: true });
+  const camp = Object.fromEntries(stats.range.campaigns);
+  assert.ok(camp["wechat / social / 年终回顾"] > 0, JSON.stringify(stats.range.campaigns));
+  assert.ok(stats.range.campaigns.length >= 2);
+  assert.ok(stats.range.entries.length >= 3);
+  assert.ok(stats.range.exits.length >= 3);
+  assert.ok(stats.range.sessions > 0);
+});
