@@ -140,6 +140,24 @@ function hexId(rng) {
   return s;
 }
 
+// 阅读与加载性能样本：约 80% 的会话上报一次滚动深度/阅读时长，约 55% 的页面加载上报一次性能
+function addSignals(events, rng, vid, client, country, tStart, page) {
+  if (rng() < 0.8) {
+    const sd = pick(rng, [[100, 58], [75, 16], [50, 12], [25, 9], [10, 5]]);
+    const ed = pick(rng, [[8, 10], [20, 18], [45, 22], [95, 20], [210, 18], [420, 12]]);
+    const t = tStart + Math.max(5000, ed * 1000);
+    events.push({ t, k: "g", p: page, r: "", d: client.d, b: client.b, o: client.o, h: hourInTz(t, TZ), v: vid, sd, ed });
+  }
+  if (rng() < 0.55) {
+    const ttfb = Math.round(80 + rng() * rng() * 1600);
+    const lcp = Math.round(ttfb + 350 + rng() * rng() * 5200);
+    const load = Math.round(lcp + 250 + rng() * 2200);
+    const dcl = Math.round(Math.min(load, ttfb + 200 + rng() * 900));
+    const cls = Math.round(rng() * rng() * 0.32 * 1000) / 1000;
+    events.push({ t: tStart + 1500, k: "v", p: page, r: "", d: client.d, b: client.b, o: client.o, h: hourInTz(tStart + 1500, TZ), v: vid, ttfb, dcl, load, lcp, cls });
+  }
+}
+
 function sessionsForDay(rng, dayIndex, visitors) {
   // 14 天里总体缓慢上涨，周末略低，带一点噪声，保证趋势图有起伏
   const growth = 168 + dayIndex * 17;
@@ -164,6 +182,7 @@ function sessionsForDay(rng, dayIndex, visitors) {
     // 约 56% 的会话走常见阅读路线，让漏斗与常见路径有稳定样本
     if (rng() < 0.56) {
       const flow = pick(rng, FLOWS);
+      const tStart = t;
       let page = "/";
       for (let k = 0; k < flow.length; k++) {
         const step = flow[k];
@@ -188,9 +207,11 @@ function sessionsForDay(rng, dayIndex, visitors) {
           t += Math.floor(12000 + rng() * 60000);
         }
       }
+      addSignals(events, rng, vid, client, country, tStart, page);
       continue;
     }
 
+    const tStart = t;
     const n = pick(rng, PV_COUNTS);
     let page = pick(rng, PAGES);
     for (let k = 0; k < n; k++) {
@@ -214,6 +235,7 @@ function sessionsForDay(rng, dayIndex, visitors) {
       if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
       events.push(evt);
     }
+    addSignals(events, rng, vid, client, country, tStart, page);
   }
   return events;
 }

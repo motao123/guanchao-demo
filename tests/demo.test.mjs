@@ -50,4 +50,16 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.heat.flat().some((v) => v > 0));
   assert.equal(stats.range.durHist.reduce((a, b) => a + b, 0) > 0, true);
   assert.equal(stats.range.depthHist.reduce((a, b) => a + b, 0) > 0, true);
+  // 内容阅读、加载性能、页面流向与留存表
+  assert.ok(stats.range.read && stats.range.read.n > 0, JSON.stringify(stats.range.read));
+  assert.ok(stats.range.read.avgDepth > 0 && stats.range.read.avgSec > 0);
+  assert.ok(stats.range.read.sdHist.reduce((a, b) => a + b, 0) > 0);
+  assert.ok(stats.range.perf && stats.range.perf.n > 0, JSON.stringify(stats.range.perf));
+  assert.ok(stats.range.perf.lcp > 0 && stats.range.perf.ttfb > 0);
+  assert.ok(stats.range.flows.length > 0);
+  assert.ok(stats.range.flows.some(([a, b]) => a === "/" && b === "/posts/weather-page"), JSON.stringify(stats.range.flows));
+  assert.equal(stats.range.retention, null);
+  const month = await buildStats(db, site, 30, now, { fresh: true });
+  assert.ok(month.range.retention && month.range.retention.rows.length >= 2, JSON.stringify(month.range.retention));
+  assert.equal(month.range.retention.rows[0].rates[0], 100);
 });
