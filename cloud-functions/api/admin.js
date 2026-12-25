@@ -14,7 +14,7 @@ import {
 import { dropLiveCache } from "./_agg.js";
 import { seedDemo } from "./_demo.js";
 
-/* 观潮 · 管理接口：POST /api/admin，需 Authorization: Bearer <ADMIN_TOKEN>
+/* 观潮 · 管理接口：POST /api/admin，需 Authorization: Bearer <会话 token>
    action: sites.list / sites.create / sites.update / sites.delete / seed / debug */
 
 async function cleanupPrefix(db, prefix) {
@@ -132,7 +132,6 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (action === "seed") {
-      if (!env || !env.ADMIN_TOKEN) return json({ ok: false, error: "服务端还没有配置管理口令。" }, 503);
       const result = await seedDemo(db, now, { force: !!body.force });
       dropSiteCache("demo");
       dropLiveCache("demo");
