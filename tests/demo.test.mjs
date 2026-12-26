@@ -22,6 +22,7 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal(site.demo, true);
   assert.equal(site.goal, "复制代码");
   assert.deepEqual(site.funnel, ["/", "/posts/weather-page", "复制代码"]);
+  assert.equal(site.funnelMode, "flex");
   assert.ok(site.labels["/"] && site.labels["/posts/2026-review"]);
   const stats = await buildStats(db, site, 7, now, { fresh: true });
   const camp = Object.fromEntries(stats.range.campaigns);
@@ -84,6 +85,7 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   const chSum = stats.range.channels.reduce((a, b) => a + b[1], 0);
   assert.ok(chSum > 0 && chSum <= stats.range.sessions);
   assert.equal(stats.range.funnel.flex, true);
+  assert.equal(stats.range.funnel.mode, "flex");
   assert.ok(stats.range.funnel.completed > 0);
   assert.ok(stats.range.funnel.sources.length > 0, JSON.stringify(stats.range.funnel.sources));
   assert.ok(stats.range.funnel.sourceTotal >= stats.range.funnel.sources.reduce((a, b) => a + b[1], 0));
@@ -130,6 +132,9 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.segments.channels.length >= 2, JSON.stringify(stats.range.segments.channels));
   const segSum = stats.range.segments.devices.reduce((a, b) => a + b[1], 0);
   assert.equal(segSum, stats.range.pv);
+  // 设备 × 渠道交叉分群（v28）
+  assert.ok(Array.isArray(stats.range.segments.cross) && stats.range.segments.cross.length >= 3, JSON.stringify(stats.range.segments.cross));
+  assert.ok(stats.range.segments.cross.every((x) => x.length === 6 && x[2] > 0 && x[3] > 0));
   assert.ok(stats.range.pageGroups.length >= 2, JSON.stringify(stats.range.pageGroups));
   assert.ok(stats.range.pageGroups.some((g) => g[0] === "文章" && g[1] > 0));
   const oneDay = await buildStats(db, site, 1, now, { fresh: true });

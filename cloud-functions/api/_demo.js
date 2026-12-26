@@ -351,7 +351,7 @@ export async function seedDemo(db, now, { force = false } = {}) {
     goals: ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh"],
     funnel: ["/", "/posts/weather-page", "复制代码"],
     // 弹性漏斗示例：只要求完成第一步与最后一步，中间的「/posts/weather-page」可选
-    funnelFlex: true,
+    funnelMode: "flex",
     groups: [
       { p: "/posts", n: "文章" },
       { p: "/tags", n: "标签" },
