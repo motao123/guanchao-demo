@@ -89,6 +89,14 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.funnel.completed > 0);
   assert.ok(stats.range.funnel.sources.length > 0, JSON.stringify(stats.range.funnel.sources));
   assert.ok(stats.range.funnel.sourceTotal >= stats.range.funnel.sources.reduce((a, b) => a + b[1], 0));
+  // 目标与漏斗分群拆解（v33）
+  assert.ok(stats.range.goals[0].sessions > 0, JSON.stringify(stats.range.goals[0]));
+  assert.ok(stats.range.goals[0].repeat >= 1);
+  assert.ok(stats.range.goals[0].breakdown && stats.range.goals[0].breakdown.devices.length >= 2, JSON.stringify(stats.range.goals[0].breakdown));
+  assert.ok(stats.range.goals[0].breakdown.channels.some(([k, c]) => c > 0), JSON.stringify(stats.range.goals[0].breakdown.channels));
+  assert.equal(stats.range.goals[3].breakdown, null);
+  assert.ok(stats.range.funnel.breakdown && stats.range.funnel.breakdown.devices.length >= 2, JSON.stringify(stats.range.funnel.breakdown));
+  assert.ok(stats.range.funnel.breakdown.devices.every((row) => row.length === stats.range.funnel.steps.length + 2), JSON.stringify(stats.range.funnel.breakdown.devices));
   assert.equal(stats.prevSeries.length, stats.series.length);
   assert.ok(stats.realtime.minutes.length === 30 || stats.realtime.minutes.length === 0);
   assert.ok(Array.isArray(stats.realtime.pages));
@@ -99,6 +107,10 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(ps[1] >= ps[2] && ps[2] >= ps[3]);
   assert.ok(stats.range.errors.length > 0, JSON.stringify(stats.range.errors));
   assert.ok(stats.range.errorPages.length > 0, JSON.stringify(stats.range.errorPages));
+  // 脚本错误的版本 / 环境标注（v33）
+  assert.ok(stats.range.errorMeta.release.length >= 2, JSON.stringify(stats.range.errorMeta.release));
+  assert.ok(stats.range.errorMeta.release.some(([k]) => k === "v2.18.0"));
+  assert.ok(stats.range.errorMeta.env.length === 1 && stats.range.errorMeta.env[0][0] === "production" && stats.range.errorMeta.env[0][1] > 0, JSON.stringify(stats.range.errorMeta.env));
   assert.equal(stats.range.goals[0].series.length, stats.series.length);
   assert.equal(stats.prevSeries[0].sessions, stats.prevSeries[0].sessions | 0);
   // 新老访客逐日、事件/页面分析明细、漏斗每日完成与推广明细

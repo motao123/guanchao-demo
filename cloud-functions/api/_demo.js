@@ -288,6 +288,7 @@ function sessionsForDay(rng, dayIndex, visitors) {
     const page = errPages[Math.floor(rng() * errPages.length)];
     events.push({
       t, k: "x", p: page, m: msg, r: "", d: "desktop", b: "chrome", o: "windows",
+      rel: i % 3 === 0 ? "v2.17.4" : "v2.18.0", env: "production",
       h: hourInTz(t, TZ), v: visitors[Math.floor(rng() * visitors.length)],
     });
   }
