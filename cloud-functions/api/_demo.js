@@ -1,4 +1,4 @@
-import { dateKeyInTz, hourInTz, shiftDate, siteKey } from "./_core.js";
+import { dateKeyInTz, hourInTz, shiftDate, siteKey, searchTermOf } from "./_core.js";
 import { aggregate, aggKey, rawHourPrefix } from "./_agg.js";
 
 /* 观潮 · 演示数据：为公开演示站点 demo 生成过去 14 天的日聚合与今天的实时明细（可重复执行） */
@@ -37,6 +37,10 @@ const PAGES = [
   ["/tags/frontend", 4],
   ["/about", 4],
   ["/posts/reading-list", 3],
+  // 站内搜索示例（带常见搜索参数 q，采集时会自动归到「站内搜索」）
+  ["/search?q=EdgeOne 部署", 1],
+  ["/search?q=天气组件", 1],
+  ["/search?q=工具箱", 1],
 ];
 
 // 页面标题（自动采集示例）：未设置别名的页面在看板里显示标题而不是路径
@@ -52,6 +56,9 @@ const TITLES = {
   "/tags/frontend": "前端 · 标签",
   "/about": "关于我",
   "/posts/reading-list": "在读清单",
+  "/search?q=EdgeOne 部署": "搜索：EdgeOne 部署",
+  "/search?q=天气组件": "搜索：天气组件",
+  "/search?q=工具箱": "搜索：工具箱",
 };
 
 // 常见阅读路线：以 / 开头是页面，其余是事件名；示例站点漏斗为「/ → /posts/weather-page → 复制代码」
@@ -211,6 +218,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
           };
           if (TITLES[page]) ev.ti = TITLES[page];
           if (k === 0 && campaign) ev.u = campaign;
+          const q = searchTermOf(page);
+          if (q) ev.q = q;
           ev.lg = sig.lg;
           ev.sb = sig.sb;
           events.push(ev);
@@ -240,6 +249,8 @@ function sessionsForDay(rng, dayIndex, visitors) {
       };
       if (TITLES[page]) ev.ti = TITLES[page];
       if (k === 0 && campaign) ev.u = campaign;
+      const q = searchTermOf(page);
+      if (q) ev.q = q;
       ev.lg = sig.lg;
       ev.sb = sig.sb;
       events.push(ev);
