@@ -96,6 +96,13 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.goals[0].breakdown.channels.some(([k, c]) => c > 0), JSON.stringify(stats.range.goals[0].breakdown.channels));
   assert.equal(stats.range.goals[3].breakdown, null);
   assert.ok(stats.range.funnel.breakdown && stats.range.funnel.breakdown.devices.length >= 2, JSON.stringify(stats.range.funnel.breakdown));
+  // 页面流转、事件拆解与目标经过页面（v34）
+  assert.ok(stats.range.pageDetail.some((x) => Array.isArray(x.next) && x.next.length > 0 && Array.isArray(x.prev) && x.prev.length > 0), JSON.stringify(stats.range.pageDetail.slice(0, 2)));
+  assert.ok(stats.range.eventDetail.some((x) => x.devices.length > 0 && x.channels.length > 0 && x.pages.length > 0), JSON.stringify(stats.range.eventDetail.slice(0, 2)));
+  assert.ok(stats.range.goals[0].pages.length > 0 && stats.range.goals[0].pages.every((x) => x.length === 2), JSON.stringify(stats.range.goals[0].pages));
+  // FCP 与回访间隔（v34）
+  assert.ok(stats.range.perf.fcp > 0 && stats.range.perf.fcpN > 0 && stats.range.perf.fcpHist.reduce((a, b) => a + b, 0) === stats.range.perf.fcpN, JSON.stringify({ fcp: stats.range.perf.fcp, n: stats.range.perf.fcpN }));
+  assert.ok(Array.isArray(stats.range.returnGaps) && stats.range.returnGaps.length === 5 && stats.range.returnGaps.reduce((a, b) => a + b, 0) > 0, JSON.stringify(stats.range.returnGaps));
   assert.ok(stats.range.funnel.breakdown.devices.every((row) => row.length === stats.range.funnel.steps.length + 2), JSON.stringify(stats.range.funnel.breakdown.devices));
   assert.equal(stats.prevSeries.length, stats.series.length);
   assert.ok(stats.realtime.minutes.length === 30 || stats.realtime.minutes.length === 0);

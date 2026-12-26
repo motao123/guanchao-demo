@@ -180,7 +180,8 @@ function addSignals(events, rng, vid, client, country, tStart, page) {
     const load = Math.round(lcp + 250 + rng() * 2200);
     const dcl = Math.round(Math.min(load, ttfb + 200 + rng() * 900));
     const cls = Math.round(rng() * rng() * 0.32 * 1000) / 1000;
-    events.push({ t: tStart + 1500, k: "v", p: page, r: "", d: client.d, b: client.b, o: client.o, h: hourInTz(tStart + 1500, TZ), v: vid, ttfb, dcl, load, lcp, cls });
+    const fcp = Math.min(lcp, Math.round(ttfb + 140 + rng() * 900));
+    events.push({ t: tStart + 1500, k: "v", p: page, r: "", d: client.d, b: client.b, o: client.o, h: hourInTz(tStart + 1500, TZ), v: vid, ttfb, dcl, load, lcp, cls, fcp });
   }
 }
 
