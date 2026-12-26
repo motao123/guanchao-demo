@@ -72,9 +72,6 @@ const FLOWS = [
   [["/", "/posts/2026-review", "复制代码"], 5],
   [["/tags/frontend", "/posts/css-tricks"], 5],
   [["/", "/about"], 4],
-  // 转化价值示例：购买事件带成交金额（rv 为整数分，rc 为币种）
-  [["/posts/toolbox", "购买 · 工具箱会员"], 3],
-  [["/posts/edgeone-notes", "/posts/toolbox", "购买 · 年度会员"], 2],
 ];
 
 const REFS = [
@@ -135,8 +132,6 @@ const EVENTS = [
   ["下载 · 工具箱清单.txt", 3],
   // 表单提交自动事件示例（t.js 在表单 submit 时自动记为「表单提交 · 标识」，并带「表单」属性）
   ["表单提交 · 留言", 4],
-  ["购买 · 工具箱会员", 4],
-  ["购买 · 年度会员", 2],
 ];
 const CAMPAIGNS = [
   ["", 74],
@@ -152,14 +147,6 @@ const EVENT_PROPS = {
   "展开全文": [{ section: "正文" }],
   "切换主题": [{ theme: "dark" }, { theme: "light" }],
   "表单提交 · 留言": [{ "表单": "留言" }],
-  "购买 · 工具箱会员": [{ "套餐": "月度" }],
-  "购买 · 年度会员": [{ "套餐": "年度" }],
-};
-
-// 带成交金额的事件（原始明细里的 rv 以「分」为单位，rc 为币种）
-const EVENT_REV = {
-  "购买 · 工具箱会员": { rv: 3900, rc: "CNY" },
-  "购买 · 年度会员": { rv: 19900, rc: "CNY" },
 };
 
 const TZ = "Asia/Shanghai";
@@ -247,8 +234,6 @@ function sessionsForDay(rng, dayIndex, visitors) {
           };
           const props = EVENT_PROPS[step];
           if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
-          const rev = EVENT_REV[step];
-          if (rev) { evt.rv = rev.rv; evt.rc = rev.rc; }
           events.push(evt);
           t += Math.floor(12000 + rng() * 60000);
         }
@@ -283,8 +268,6 @@ function sessionsForDay(rng, dayIndex, visitors) {
         h: hourInTz(t + 4000, TZ), v: vid,
       };
       if (props && rng() < 0.7) evt.a = props[Math.floor(rng() * props.length)];
-      const rev = EVENT_REV[evName];
-      if (rev) { evt.rv = rev.rv; evt.rc = rev.rc; }
       events.push(evt);
     }
     addSignals(events, rng, vid, client, country, tStart, page);
@@ -365,7 +348,7 @@ export async function seedDemo(db, now, { force = false } = {}) {
     public: false,
     demo: true,
     goal: "复制代码",
-    goals: ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh", "购买 · 工具箱会员"],
+    goals: ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh"],
     funnel: ["/", "/posts/weather-page", "复制代码"],
     // 弹性漏斗示例：只要求完成第一步与最后一步，中间的「/posts/weather-page」可选
     funnelMode: "flex",
