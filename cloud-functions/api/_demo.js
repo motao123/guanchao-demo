@@ -130,6 +130,8 @@ const EVENTS = [
   ["外链 · github.com", 6],
   ["下载 · 2026 年度报告.pdf", 5],
   ["下载 · 工具箱清单.txt", 3],
+  // 表单提交自动事件示例（t.js 在表单 submit 时自动记为「表单提交 · 标识」，并带「表单」属性）
+  ["表单提交 · 留言", 4],
 ];
 const CAMPAIGNS = [
   ["", 74],
@@ -144,6 +146,7 @@ const EVENT_PROPS = {
   "复制代码": [{ lang: "zh" }, { lang: "en" }],
   "展开全文": [{ section: "正文" }],
   "切换主题": [{ theme: "dark" }, { theme: "light" }],
+  "表单提交 · 留言": [{ "表单": "留言" }],
 };
 
 const TZ = "Asia/Shanghai";
@@ -345,8 +348,10 @@ export async function seedDemo(db, now, { force = false } = {}) {
     public: false,
     demo: true,
     goal: "复制代码",
-    goals: ["复制代码", "/posts/toolbox", "切换主题"],
+    goals: ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh"],
     funnel: ["/", "/posts/weather-page", "复制代码"],
+    // 弹性漏斗示例：只要求完成第一步与最后一步，中间的「/posts/weather-page」可选
+    funnelFlex: true,
     groups: [
       { p: "/posts", n: "文章" },
       { p: "/tags", n: "标签" },

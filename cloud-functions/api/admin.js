@@ -23,6 +23,7 @@ import {
 } from "./_core.js";
 import { dropLiveCache, dropPurgeCache, purgeExpired } from "./_agg.js";
 import { listShares, createShare, updateShareDays, deleteShare, publicShare, removeSiteShares, SHARE_RE, cleanShareDays, cleanShareLabel, shareKey } from "./_share.js";
+import { randomBytes } from "node:crypto";
 import { seedDemo } from "./_demo.js";
 import { sendTestWebhook, sendReport, dropNotifyCache } from "./_notify.js";
 
@@ -53,8 +54,13 @@ async function listSites(db) {
     );
     for (const s of batch) {
       if (!s || typeof s !== "object" || !s.id) continue;
-      // Webhook 地址只在管理接口返回（不放进 publicSite，避免公开看板泄露）
-      rows.push({ ...publicSite(s), webhook: s.hook && s.hook.url ? { url: s.hook.url, type: s.hook.type || "auto" } : null });
+      // Webhook 地址与只读 API 密钥只在管理接口返回（不放进 publicSite，避免公开看板泄露）
+      rows.push({
+        ...publicSite(s),
+        webhook: s.hook && s.hook.url ? { url: s.hook.url, type: s.hook.type || "auto" } : null,
+        apiKey: typeof s.apiKey === "string" ? s.apiKey : "",
+        apiKeyAt: Number(s.apiKeyAt) || 0,
+      });
     }
   }
   rows.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -114,7 +120,7 @@ export async function onRequestPost({ request, env }) {
         hook = parseHook(hookRaw, body.webhookType);
         if (!hook) return json({ ok: false, error: "Webhook 地址需为 https:// 开头的公网地址。" }, 400);
       }
-      const site = { id, name, domains, tz, public: !!body.public, exclude, goal, goals, labels, groups, funnel, retention, cors, notes, createdAt: now, updatedAt: now };
+      const site = { id, name, domains, tz, public: !!body.public, exclude, goal, goals, labels, groups, funnel, funnelFlex: !!body.funnelFlex, retention, cors, notes, createdAt: now, updatedAt: now };
       if (hook) site.hook = hook;
       await db.setJSON(siteKey(id), site);
       dropSiteCache(id);
@@ -150,6 +156,7 @@ export async function onRequestPost({ request, env }) {
       if (body.labels !== undefined) next.labels = parseLabels(body.labels);
       if (body.groups !== undefined) next.groups = parseGroups(body.groups);
       if (body.funnel !== undefined) next.funnel = parseFunnel(body.funnel);
+      if (body.funnelFlex !== undefined) next.funnelFlex = !!body.funnelFlex;
       if (body.retention !== undefined) next.retention = parseRetention(body.retention);
       if (body.cors !== undefined) next.cors = parseCors(body.cors);
       if (body.notes !== undefined) next.notes = parseNotes(body.notes);
@@ -212,6 +219,31 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true, id, removed });
     }
 
+    if (action === "apikey.reset") {
+      const id = String(body.site || "").trim().toLowerCase();
+      if (!SITE_RE.test(id)) return json({ ok: false, error: "站点编号不合法。" }, 400);
+      const site = await getSite(db, id, { refresh: true });
+      if (!site) return json({ ok: false, error: "没有找到这个站点。" }, 404);
+      const apiKey = "gck_" + randomBytes(16).toString("hex");
+      const next = { ...site, apiKey, apiKeyAt: now, updatedAt: now };
+      await db.setJSON(siteKey(id), next);
+      dropSiteCache(id);
+      return json({ ok: true, apiKey, apiKeyAt: now });
+    }
+
+    if (action === "apikey.revoke") {
+      const id = String(body.site || "").trim().toLowerCase();
+      if (!SITE_RE.test(id)) return json({ ok: false, error: "站点编号不合法。" }, 400);
+      const site = await getSite(db, id, { refresh: true });
+      if (!site) return json({ ok: false, error: "没有找到这个站点。" }, 404);
+      const next = { ...site, updatedAt: now };
+      delete next.apiKey;
+      delete next.apiKeyAt;
+      await db.setJSON(siteKey(id), next);
+      dropSiteCache(id);
+      return json({ ok: true });
+    }
+
     if (action === "seed") {
       const result = await seedDemo(db, now, { force: !!body.force });
       dropSiteCache("demo");
@@ -224,7 +256,12 @@ export async function onRequestPost({ request, env }) {
       if (!SITE_RE.test(id)) return json({ ok: false, error: "站点编号不合法。" }, 400);
       const site = await getSite(db, id, { refresh: true });
       if (!site) return json({ ok: false, error: "没有找到这个站点。" }, 404);
-      return json({ ok: true, shares: await listShares(db, site.id, now) });
+      return json({
+        ok: true,
+        shares: await listShares(db, site.id, now),
+        apiKey: typeof site.apiKey === "string" ? site.apiKey : "",
+        apiKeyAt: Number(site.apiKeyAt) || 0,
+      });
     }
 
     if (action === "shares.create") {
@@ -334,6 +371,7 @@ export async function onRequestPost({ request, env }) {
           goals,
           labels: parseLabels(raw.labels),
           funnel: parseFunnel(raw.funnel),
+          funnelFlex: raw.funnelFlex === true,
           retention: parseRetention(raw.retention),
           cors: parseCors(raw.cors),
           notes: parseNotes(raw.notes),
@@ -342,6 +380,11 @@ export async function onRequestPost({ request, env }) {
           updatedAt: Number(raw.updatedAt) || now,
         };
         if (hook) site.hook = hook;
+        // 只读 API 密钥随备份一起保留（格式不合法则忽略）
+        if (/^gck_[a-f0-9]{32}$/.test(String(raw.apiKey || ""))) {
+          site.apiKey = raw.apiKey;
+          site.apiKeyAt = Number(raw.apiKeyAt) || now;
+        }
         // 演示站点标记：导入备份时保留原有演示标记（或备份里带 demo: true 的 demo 站点），避免示例站点被恢复成普通站点
         const prevRec = await db.get(siteKey(id), { type: "json", consistency: "strong" }).catch(() => null);
         if ((prevRec && prevRec.demo) || (raw.demo === true && id === "demo")) site.demo = true;
