@@ -2,12 +2,13 @@
 
 > 看见每一次到访，不打扰每一位访客。
 
-这是观潮的**演示 / 预览版**，内置示例站点 `demo`，用于展示完整看板（页面结构、图表与示例数据）。访问需要先用只读演示账号登录：登录页会直接显示演示账号与密码，需手动输入并完成图形验证码，不会自动登录或预填表单。登录后只能只读查看示例看板，不能进行任何写操作。正式版在仓库 `code_free/guanchao`，不包含任何示例数据与演示入口。
+这是观潮的**演示 / 预览版**，内置示例站点 `demo`，用于展示完整看板（页面结构、图表与示例数据）。访问需要先用只读演示账号登录：登录页会直接显示演示账号与密码，需手动输入并完成图形验证码，不会自动登录或预填表单。登录后只能只读查看示例看板，不能进行任何写操作。正式版在仓库 `code_free/guanchao`（GitHub 镜像 https://github.com/motao123/guanchao ），不包含任何示例数据与演示入口。
 
 - 线上地址：https://guanchao-demo.imotao.com/
 - Makers 项目：`guanchao-demo`（`makers-oxgolilvjapz`，Provider Cnb，绑定 CNB 仓库 `code_free/guanchao-demo`，push 到 main 自动部署）
 - 存储：EdgeOne Pages Blob，store 名 `guanchao-demo`
 - 部署流程：本地提交 → `git push origin main` → CNB 流水线（`.cnb.yml` 的 notify）通知 EdgeOne Makers → 拉取仓库构建并部署
+- GitHub 镜像：https://github.com/motao123/guanchao-demo （与 CNB 同步，供 Clone / 下载 ZIP）
 
 ## 与正式版的差别
 
@@ -16,7 +17,7 @@
 - 演示会话仅能读取 `demo` 站点的统计；所有 `/api/admin` 操作（新增、编辑、删除、seed、分享令牌等）、`/api/auth` 改密、其他站点统计都会被拒绝；`/api/collect` 对标记 `demo` 的站点直接丢弃，不接受上报写入。
 - 演示前端登录后强制进入 `#/site/demo`，侧栏只保留「示例看板」，隐藏管理入口、分享、导出与周报按钮，只保留周期切换、自定义日期区间、维度切换、刷新与退出登录等只读浏览交互。
 - 正式版仓库不含 `_demo.js`、没有 `seed` 操作、没有示例站点、登录页与侧栏也没有示例入口，也没有「部署教程」页（`#/deploy` 仅演示版有）；正式版使用独立的 Blob store `guanchao-prod`，部署后是零数据的干净状态。
-- 给人部署用的干净模板是公开仓库 `code_free/guanchao-template`（内容与正式版 `code_free/guanchao` 同步），不要 Fork 本演示仓库去部署。
+- 给人部署用的干净模板是公开仓库 `code_free/guanchao-template`（GitHub 镜像 https://github.com/motao123/guanchao-template ，内容与正式版 `code_free/guanchao` 同步），不要 Fork 本演示仓库去部署。
 
 ## 功能
 
@@ -259,7 +260,7 @@ agg/<site>/<YYYY-MM-DD>.json            日聚合（最终数据，含 visitor �
 不用命令行，照着步骤点完即可。本站 `#/deploy` 有界面版教程，未登录可看。
 
 1. **准备**：腾讯云账号并开通 EdgeOne Makers（https://console.cloud.tencent.com/edgeone/makers）；CNB / Gitee / GitHub 任一账号；一个域名（建议，平台临时预览链接只有 3 小时有效期）。加速区域含中国大陆时，域名需已完成 ICP 备案。
-2. **复制仓库**：打开模板仓库 https://cnb.cool/code_free/guanchao-template 点右上角「Fork」到自己命名空间（模板即正式版代码，与 `code_free/guanchao` 同步，不含示例看板与演示数据）；用 Gitee / GitHub 的在对应平台新建空仓库后导入或上传同一份代码。用 CNB 时保留根目录 `.cnb.yml`，它负责在推送后通知 Makers 重新部署。
+2. **复制仓库**：打开模板仓库（CNB：https://cnb.cool/code_free/guanchao-template ／ GitHub：https://github.com/motao123/guanchao-template ），点右上角「Fork」或「Use this template」复制到自己命名空间（模板即正式版代码，与正式版同步，不含示例看板与演示数据）；也可以在 Gitee 等平台新建空仓库后导入或下载 ZIP 上传同一份代码。用 CNB 时保留根目录 `.cnb.yml`，它负责在推送后通知 Makers 重新部署；用 GitHub / Gitee 导入的项目由平台原生集成自动部署，不需要该文件。
 3. **创建项目**：Makers 控制台「创建项目 → 导入 Git 仓库」，选择 Git 平台并完成授权，选中仓库与 `main` 分支。项目名任意；加速区域按域名是否备案选择；根目录 `/`；生产分支 `main`；构建命令留空。**不需要配置任何环境变量**，直接点「开始部署」。
 4. **开始部署**：等 1~3 分钟，成功后点「预览」可拿到临时链接（3 小时有效）。
 5. **绑定域名**：项目「域名管理 → 添加自定义域名」，按提示添加 CNAME 解析；再到 HTTPS 配置申请免费证书（自动续签）。
@@ -273,7 +274,7 @@ agg/<site>/<YYYY-MM-DD>.json            日聚合（最终数据，含 visitor �
 ## 部署（维护者命令，可选）
 
 ```bash
-# 推送到 CNB 仓库 main 分支，即触发 Makers 自动部署
+# 推送到 CNB 仓库 main 分支，即触发 Makers 自动部署（本机 origin 已同时推送 GitHub 镜像）
 git push origin main
 
 # 环境变量（可选）：HASH_SALT 为访客哈希盐（不设置则用初始化时自动生成的随机盐）
@@ -286,7 +287,7 @@ curl -X POST https://guanchao-demo.imotao.com/api/admin \
   -d '{"action":"seed","force":true}'
 ```
 
-> 本项目 Provider 为 Cnb，代码托管在 CNB 仓库 `code_free/guanchao-demo`，由 `main` 分支 push 触发的 webhook 自动部署到 EdgeOne Makers；`edgeone makers deploy` 只适用于 Upload 型项目，不要对本项目使用。
+> 本项目 Provider 为 Cnb，部署源是 CNB 仓库 `code_free/guanchao-demo`（GitHub 镜像 `motao123/guanchao-demo` 仅同步代码，不参与部署），由 `main` 分支 push 触发的 webhook 自动部署到 EdgeOne Makers；`edgeone makers deploy` 只适用于 Upload 型项目，不要对本项目使用。
 
 ## 接入站点
 

@@ -128,7 +128,7 @@
           </div>
           <div class="card guide-step">
             <div class="step-head"><span class="step-no">2</span><h3>复制一份自己的代码</h3></div>
-            <p>打开模板仓库 <a class="ic" href="https://cnb.cool/code_free/guanchao-template" target="_blank" rel="noopener">cnb.cool/code_free/guanchao-template</a>，登录后点右上角「Fork」，复制到自己的命名空间。用 Gitee 或 GitHub 的，在对应平台新建空仓库后导入或上传同一份代码即可。模板仓库是正式版代码，不含示例看板与演示数据。</p>
+            <p>打开模板仓库 <a class="ic" href="https://cnb.cool/code_free/guanchao-template" target="_blank" rel="noopener">cnb.cool/code_free/guanchao-template</a> 或 GitHub 上的 <a class="ic" href="https://github.com/motao123/guanchao-template" target="_blank" rel="noopener">github.com/motao123/guanchao-template</a>，登录后点右上角「Fork」（GitHub 为「Use this template」），复制到自己的命名空间；也可以在 Gitee 等平台新建空仓库后导入或下载 ZIP 上传同一份代码。模板仓库是正式版代码，不含示例看板与演示数据。</p>
             <p>仓库已经包含控制台页面、云函数和统计脚本 <span class="ic">t.js</span>，不需要本地构建。用 CNB 时请保留根目录的 <span class="ic">.cnb.yml</span>，它负责在推送代码后通知 Makers 重新部署；用 Gitee 或 GitHub 时由平台集成触发，保留也没关系。</p>
           </div>
           <div class="card guide-step">
