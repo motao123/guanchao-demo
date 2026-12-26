@@ -4,6 +4,10 @@
 
 观潮的演示 / 预览版，内置示例站点 `demo`，登录后即可体验完整看板、图表与示例数据。**本仓库仅用于演示，不要 Fork 它去部署。**
 
+[在线演示](https://guanchao-demo.imotao.com/) · [界面版部署教程](https://guanchao-demo.imotao.com/#/deploy) · [部署模板](https://github.com/motao123/guanchao-template) · [与正式版的差别](#与正式版的差别) · [功能](#功能) · [本地开发](#本地开发)
+
+![观潮演示版看板：示例站点的核心指标、数据解读与转化目标](docs/images/dashboard.png)
+
 - 演示地址：https://guanchao-demo.imotao.com/
 - 演示账号：`demo` / `guanchao-demo`（只读；登录页会显示账号密码，需手动输入并完成图形验证码，不自动登录、不预填表单）
 - 界面版部署教程：https://guanchao-demo.imotao.com/#/deploy （未登录可看）
@@ -64,7 +68,7 @@ t.src.js / t.js        统计脚本源码与压缩产物
 index.html             控制台单页（登录 / 总览 / 看板 / 站点 / 接入指南 / 部署教程 / 设置）
 scripts/               preview.mjs 本地预览 · build-app.mjs 前端合并 · bench.mjs 读取成本基准
 tests/                 自动化测试与 e2e/smoke.py 浏览器冒烟（另有演示只读与示例数据测试）
-docs/                  详细文档：功能详解 / 接口与接入 / 存储与隐私 / 已知边界
+docs/                  详细文档（功能详解 / 接口与接入 / 存储与隐私 / 已知边界）与预览图 docs/images
 brand/                 图标与分享封面
 ```
 
