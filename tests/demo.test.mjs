@@ -105,6 +105,18 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(Array.isArray(stats.range.returnGaps) && stats.range.returnGaps.length === 5 && stats.range.returnGaps.reduce((a, b) => a + b, 0) > 0, JSON.stringify(stats.range.returnGaps));
   assert.ok(stats.range.funnel.breakdown.devices.every((row) => row.length === stats.range.funnel.steps.length + 2), JSON.stringify(stats.range.funnel.breakdown.devices));
   assert.equal(stats.prevSeries.length, stats.series.length);
+  // 保存的视图与自定义对比区间（v36）
+  assert.ok(Array.isArray(site.views) && site.views.length === 2, JSON.stringify(site.views));
+  assert.equal(stats.cmp, false);
+  const v0 = site.views[0];
+  const stCmp = await buildStats(db, site, 7, now, { fresh: true, from: v0.from, to: v0.to, cmpFrom: v0.cmpFrom, cmpTo: v0.cmpTo });
+  assert.equal(stCmp.cmp, true);
+  assert.equal(stCmp.cmpFrom, v0.cmpFrom);
+  assert.equal(stCmp.cmpTo, v0.cmpTo);
+  assert.equal(stCmp.prevDays, 7);
+  assert.ok(stCmp.prev.pv > 0, JSON.stringify(stCmp.prev));
+  assert.equal(stCmp.prevSeries.length, stCmp.days);
+  assert.ok(stCmp.prevSeries.every((x) => x.d && x.pv >= 0));
   assert.ok(stats.realtime.minutes.length === 30 || stats.realtime.minutes.length === 0);
   assert.ok(Array.isArray(stats.realtime.pages));
   // 页面表现（每页访问次数 / 跳出 / 平均停留）与脚本错误

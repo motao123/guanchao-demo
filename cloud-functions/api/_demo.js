@@ -371,6 +371,11 @@ export async function seedDemo(db, now, { force = false } = {}) {
       "/posts/toolbox": "工具箱介绍",
       "/archive": "归档",
     },
+    // 保存的视图示例：点击看板标题下方的视图即可切换区间与对比区间
+    views: [
+      { name: "本周对比首周", days: 7, from: shiftDate(today, -6), to: today, cmpFrom: firstDate, cmpTo: shiftDate(firstDate, 6) },
+      { name: "第二周对比首周", days: 7, from: shiftDate(firstDate, 7), to: shiftDate(firstDate, 13), cmpFrom: firstDate, cmpTo: shiftDate(firstDate, 6) },
+    ],
     createdAt: now - 15 * 86400000,
     updatedAt: now,
   };

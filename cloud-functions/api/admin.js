@@ -17,6 +17,7 @@ import {
   parseRetention,
   parseCors,
   parseNotes,
+  parseViews,
   parseHook,
   publicSite,
   validTz,
@@ -116,13 +117,14 @@ export async function onRequestPost({ request, env }) {
       const retention = parseRetention(body.retention);
       const cors = parseCors(body.cors);
       const notes = parseNotes(body.notes);
+      const views = parseViews(body.views);
       let hook = null;
       const hookRaw = String(body.webhookUrl == null ? "" : body.webhookUrl).trim();
       if (hookRaw) {
         hook = parseHook(hookRaw, body.webhookType);
         if (!hook) return json({ ok: false, error: "Webhook 地址需为 https:// 开头的公网地址。" }, 400);
       }
-      const site = { id, name, domains, tz, public: !!body.public, exclude, goal, goals, labels, groups, funnel, funnelMode: parseFunnelMode(body.funnelMode, body.funnelFlex), retention, cors, notes, createdAt: now, updatedAt: now };
+      const site = { id, name, domains, tz, public: !!body.public, exclude, goal, goals, labels, groups, funnel, funnelMode: parseFunnelMode(body.funnelMode, body.funnelFlex), retention, cors, notes, views, createdAt: now, updatedAt: now };
       if (hook) site.hook = hook;
       await db.setJSON(siteKey(id), site);
       dropSiteCache(id);
@@ -165,6 +167,7 @@ export async function onRequestPost({ request, env }) {
       if (body.retention !== undefined) next.retention = parseRetention(body.retention);
       if (body.cors !== undefined) next.cors = parseCors(body.cors);
       if (body.notes !== undefined) next.notes = parseNotes(body.notes);
+      if (body.views !== undefined) next.views = parseViews(body.views);
       if (body.webhookUrl !== undefined) {
         const raw = String(body.webhookUrl == null ? "" : body.webhookUrl).trim();
         if (!raw) {
@@ -380,6 +383,7 @@ export async function onRequestPost({ request, env }) {
           retention: parseRetention(raw.retention),
           cors: parseCors(raw.cors),
           notes: parseNotes(raw.notes),
+          views: parseViews(raw.views),
           groups: parseGroups(raw.groups),
           createdAt: Number(raw.createdAt) || now,
           updatedAt: Number(raw.updatedAt) || now,
