@@ -70,7 +70,7 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.perf.pages.length > 0, JSON.stringify(stats.range.perf.pages));
   assert.ok(stats.notes.length >= 1, JSON.stringify(stats.notes));
   // 多转化目标、渠道归类、转化来源归因、上期序列与实时分钟序列
-  assert.deepEqual(stats.range.goals.map((g) => g.name), ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh"]);
+  assert.deepEqual(stats.range.goals.map((g) => g.name), ["复制代码", "/posts/toolbox", "切换主题", "复制代码 lang=zh", "购买 · 工具箱会员"]);
   assert.ok(stats.range.goals[0].conversions > 0);
   assert.ok(stats.range.goals[0].sources.length > 0, JSON.stringify(stats.range.goals[0].sources));
   // 带属性条件的目标（v27）：只统计 lang=zh 的复制代码，不统计来源
@@ -78,6 +78,15 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.ok(stats.range.goals[3].conversions > 0, JSON.stringify(stats.range.goals[3]));
   assert.ok(stats.range.goals[3].conversions < stats.range.goals[0].conversions);
   assert.deepEqual(stats.range.goals[3].sources, []);
+  // 转化价值（v31）：带金额的购买事件、目标价值与来源/页面明细
+  assert.ok(stats.range.revenue && stats.range.revenue.total.length > 0, JSON.stringify(stats.range.revenue));
+  assert.ok(stats.range.revenue.total.some(([cur, cents]) => cur === "CNY" && cents > 0));
+  assert.ok(stats.range.revenue.count > 0);
+  assert.ok(stats.range.revenue.events.some(([name, cur, n, cents]) => name === "购买 · 工具箱会员" && cur === "CNY" && n > 0 && cents > 0), JSON.stringify(stats.range.revenue.events));
+  assert.ok(stats.range.revenue.sources.length > 0 && stats.range.revenue.pages.length > 0);
+  assert.equal(stats.range.goals[4].name, "购买 · 工具箱会员");
+  assert.ok(stats.range.goals[4].revenue.length > 0 && stats.range.goals[4].revenue[0][1] > 0, JSON.stringify(stats.range.goals[4]));
+  assert.ok(stats.range.eventDetail.some((x) => x.name === "购买 · 工具箱会员"), JSON.stringify(stats.range.eventDetail.map((x) => x.name)));
   // 表单提交自动事件示例（v27）
   assert.ok(stats.range.events.some(([n]) => n === "表单提交 · 留言"), JSON.stringify(stats.range.events));
   assert.ok(stats.range.props.some(([k, v]) => k === "表单提交 · 留言 · 表单=留言" && v > 0), JSON.stringify(stats.range.props));
