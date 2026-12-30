@@ -17,20 +17,20 @@
       <div class="guide-wrap">
         <div class="guide-steps">
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">1</span><h3>新建站点，拿到站点编号</h3></div>
+            <div class="step-head"><span class="step-no">1</span><h2>新建站点，拿到站点编号</h2></div>
             <p>到「站点」页新建站点，填写站点名称和允许的域名（例如 <span class="ic">tools.imotao.com</span>）。每个站点有一个短编号（例如 <span class="ic">tools</span>），统计脚本靠它区分数据；不想统计的页面（如 <span class="ic">/admin</span>）可以填进「忽略路径」。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">2</span><h3>把统计脚本放进网页</h3>${selector}</div>
+            <div class="step-head"><span class="step-no">2</span><h2>把统计脚本放进网页</h2>${selector}</div>
             <p>把下面这段代码放到网页的 <span class="ic">&lt;/head&gt;</span> 前或 <span class="ic">&lt;/body&gt;</span> 前。<span class="ic">defer</span> 会让它异步加载，不阻塞首屏。</p>
             <div class="code-block">
               <pre id="guideSnip">${esc(snip(defaultId))}</pre>
               <button class="code-copy" type="button" data-copy="${esc(snip(defaultId))}" title="复制代码" aria-label="复制代码">${icon("copy")}</button>
             </div>
-            <p class="muted" style="font-size:12.5px">脚本约 7.9 KB（terser 压缩后，gzip 传输约 3.3 KB），只统计 http / https 页面；本地 localhost、file:// 打开不会上报。</p>
+            <p class="muted" style="font-size:12.5px">脚本约 8.3 KB（terser 压缩后，gzip 传输约 3.4 KB），只统计 http / https 页面；本地 localhost、file:// 打开不会上报。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">3</span><h3>记录自定义事件（可选）</h3></div>
+            <div class="step-head"><span class="step-no">3</span><h2>记录自定义事件（可选）</h2></div>
             <p>外链点击与常见文件下载（pdf、zip、docx 等）会由脚本自动记为事件，例如 <span class="ic">外链 · github.com</span>、<span class="ic">下载 · report.pdf</span>，不需要额外代码；给 script 标签加 <span class="ic">data-clicks="off"</span> 可关闭，给单个链接加 <span class="ic">data-no-track</span> 可跳过。</p>
             <p>想统计「复制代码」按钮被点了多少次，调用 <span class="ic">guanchao.track("事件名")</span> 即可，事件名 40 字以内；还可以传第二个参数附上最多 5 个属性，例如 <span class="ic">guanchao.track(&quot;复制代码&quot;, { lang: &quot;zh&quot; })</span>：</p>
             <div class="code-block">
@@ -45,13 +45,14 @@
             <p class="muted" style="font-size:12.5px">单页应用里路由切换会自动补发浏览量，无需额外代码；最近会话弹窗里也能看到每次会话中发生的自定义事件。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">4</span><h3>打开看板确认</h3></div>
-            <p>进入该站点的看板，切到「今日」，能看到浏览量、最近 5 分钟动态就说明接好了。第一次访问通常一两秒内出现，若刚建好站点请等半分钟再试。</p>
+            <div class="step-head"><span class="step-no">4</span><h2>打开看板确认</h2></div>
+            <p>新建站点后会自动进入该站点的接入页：空数据时看板会显示接入代码与「等待首条数据」自检，每 4 秒自动检测一次，也可以点「立即检测」。收到第一条访问后会自动切换到看板。</p>
+            <p>如果一直提示还没有数据，先看接入页里的排查清单：脚本是否被广告拦截插件挡住、允许域名是否与实际访问域名一致（<span class="ic">www.</span> 前缀最容易漏）、浏览器是否开启 Do Not Track、页面是否被「忽略路径」排除。服务端会拒绝不在白名单里的域名，而浏览器端不会弹出报错。</p>
           </div>
         </div>
         <aside class="guide-side">
           <div class="card">
-            <h4>${icon("check")}采集了什么</h4>
+            <h2>${icon("check")}采集了什么</h2>
             <ul>
               <li>${icon("check")}<span>页面路径（自动去掉 utm 等跟踪参数）与页面标题（最多 80 字，用于页面排行显示）</span></li>
               <li>${icon("check")}<span>来源域名（站外引荐，站内跳转不算）</span></li>
@@ -62,18 +63,19 @@
               <li>${icon("check")}<span>自定义事件名与事件属性（含自动记录的外链点击、文件下载）</span></li>
               <li>${icon("check")}<span>页面滚动深度、可见阅读时长与加载性能（首屏 LCP、首次内容绘制 FCP、TTFB、布局偏移 CLS，仅用于分布统计）</span></li>
             </ul>
+            <p class="privacy-note">完整采集字段、访客标识 HMAC 公式、按月作用域边界、存储位置与保留期见 <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">数据处理说明</a>。</p>
           </div>
           <div class="card">
-            <h4>${icon("shield")}不采集什么</h4>
+            <h2>${icon("shield")}不采集什么</h2>
             <ul>
               <li class="off">${icon("shield")}<span>不用 Cookie，不写浏览器本地存储</span></li>
-              <li class="off">${icon("shield")}<span>不保存访客原始 IP（按月加盐哈希后只用于去重）</span></li>
+              <li class="off">${icon("shield")}<span>不保存访客原始 IP（原始 IP 只参与按年月作用域的 HMAC 与内存限流，随后丢弃）</span></li>
               <li class="off">${icon("shield")}<span>不记录鼠标轨迹、不录屏、不跨站追踪</span></li>
-              <li class="off">${icon("shield")}<span>访客开启「请勿追踪」时不上报</span></li>
+              <li class="off">${icon("shield")}<span>访客开启「请勿追踪」时不上报；同月内可跨天去重，次月自动换新，旧哈希保留至保留期结束</span></li>
             </ul>
           </div>
           <div class="card">
-            <h4>${icon("wave")}小提示</h4>
+            <h2>${icon("wave")}小提示</h2>
             <ul>
               <li>${icon("check")}<span>站点页的复制按钮能直接拿到接入代码</span></li>
               <li>${icon("check")}<span>打开「公开看板」后可以把看板地址分享给别人</span></li>
@@ -119,7 +121,7 @@
       <div class="guide-wrap">
         <div class="guide-steps">
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">1</span><h3>准备账号与域名</h3></div>
+            <div class="step-head"><span class="step-no">1</span><h2>准备账号与域名</h2></div>
             <ul class="deploy-list">
               <li><span><b>腾讯云账号</b>：打开 EdgeOne Makers 控制台（<a class="ic" href="https://console.cloud.tencent.com/edgeone/makers" target="_blank" rel="noopener">console.cloud.tencent.com/edgeone/makers</a>），首次进入按提示开通服务。</span></li>
               <li><span><b>Git 账号</b>：CNB、Gitee、GitHub 任选一个，用来存放代码并触发自动部署。</span></li>
@@ -127,12 +129,12 @@
             </ul>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">2</span><h3>复制一份自己的代码</h3></div>
+            <div class="step-head"><span class="step-no">2</span><h2>复制一份自己的代码</h2></div>
             <p>打开模板仓库 <a class="ic" href="https://cnb.cool/code_free/guanchao-template" target="_blank" rel="noopener">cnb.cool/code_free/guanchao-template</a> 或 GitHub 上的 <a class="ic" href="https://github.com/motao123/guanchao-template" target="_blank" rel="noopener">github.com/motao123/guanchao-template</a>，登录后点右上角「Fork」（GitHub 为「Use this template」），复制到自己的命名空间；也可以在 Gitee 等平台新建空仓库后导入或下载 ZIP 上传同一份代码。模板仓库是正式版代码，不含示例看板与演示数据。</p>
             <p>仓库已经包含控制台页面、云函数和统计脚本 <span class="ic">t.js</span>，不需要本地构建。用 CNB 时请保留根目录的 <span class="ic">.cnb.yml</span>，它负责在推送代码后通知 Makers 重新部署；用 Gitee 或 GitHub 时由平台集成触发，保留也没关系。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">3</span><h3>在 Makers 控制台创建项目并部署</h3></div>
+            <div class="step-head"><span class="step-no">3</span><h2>在 Makers 控制台创建项目并部署</h2></div>
             <p>进入控制台点「创建项目」→「导入 Git 仓库」，选择 Git 平台并完成授权，选中自己的仓库和 <span class="ic">main</span> 分支。配置按下表填写，<b>不需要配置任何环境变量</b>：</p>
             <div class="kv-grid">
               <div><span>项目名称</span><em>任意，例如 guanchao</em></div>
@@ -144,30 +146,30 @@
             <p>点「开始部署」，等待 1~3 分钟。部署成功后可点右上角「预览」拿临时链接，或按下一步绑定自己的域名。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">4</span><h3>绑定自己的域名</h3></div>
+            <div class="step-head"><span class="step-no">4</span><h2>绑定自己的域名</h2></div>
             <p>进入项目的「域名管理」→「添加自定义域名」，按提示到域名解析控制台添加 CNAME 记录；再到 HTTPS 配置里申请免费证书（自动续签）。解析和证书生效后，用 <span class="ic">https://你的域名</span> 打开。</p>
             <p class="muted" style="font-size:12.5px">打不开或提示证书错误，通常是解析或证书还在签发，过几分钟再刷新试试。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">5</span><h3>首次打开：设置管理员账号</h3></div>
+            <div class="step-head"><span class="step-no">5</span><h2>首次打开：设置管理员账号</h2></div>
             <p>打开自己的域名，页面会提示「设置管理员账号」：填一个账号、密码（至少 6 位）和验证码就完成了，以后用它们登录控制台。账号、密码和访客哈希盐都保存在这个站点自己的数据里，<b>不用配置任何环境变量</b>。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">6</span><h3>登录控制台，新建站点</h3></div>
+            <div class="step-head"><span class="step-no">6</span><h2>登录控制台，新建站点</h2></div>
             <p>用账号密码登录控制台，到「站点」页新建站点：填站点名称和允许的域名（例如 <span class="ic">tools.example.com</span>），拿到站点编号。再按「接入指南」把一行统计脚本放到自己网站的 <span class="ic">&lt;/body&gt;</span> 前，看板出现数据，整条链路就通了。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">7</span><h3>之后：改密码与更新代码</h3></div>
+            <div class="step-head"><span class="step-no">7</span><h2>之后：改密码与更新代码</h2></div>
             <ul class="deploy-list">
               <li><span><b>修改密码</b>：控制台「设置」页里输入当前密码、新密码和验证码即可；改完后其他设备需重新登录。</span></li>
-              <li><span><b>忘记密码</b>：在 Makers 控制台删除 Blob 中的 <span class="ic">meta/auth.json</span>，刷新站点后重新设置管理员账号。</span></li>
+              <li><span><b>忘记密码</b>：EdgeOne Makers 在控制台删除 Blob 中的 <span class="ic">meta/auth.json</span>；Docker / 自托管删除数据卷里的 <span class="ic">meta/auth.json</span> 并重启容器。刷新站点后重新设置管理员账号，已统计的数据不受影响。</span></li>
               <li><span><b>更新代码</b>：向仓库 <span class="ic">main</span> 分支推送提交就会自动重新部署；使用 CNB 时不要删除 <span class="ic">.cnb.yml</span>。</span></li>
             </ul>
           </div>
         </div>
         <aside class="guide-side">
           <div class="card">
-            <h4>${icon("check")}部署前准备</h4>
+            <h2>${icon("check")}部署前准备</h2>
             <ul>
               <li>${icon("check")}<span>腾讯云账号，并开通 EdgeOne Makers</span></li>
               <li>${icon("check")}<span>CNB / Gitee / GitHub 任一账号</span></li>
@@ -176,15 +178,15 @@
             </ul>
           </div>
           <div class="card">
-            <h4>${icon("shield")}账号与数据</h4>
+            <h2>${icon("shield")}账号与数据</h2>
             <ul>
               <li class="off">${icon("shield")}<span>管理员账号密码存在你自己的站点数据里，密码只保存为加盐哈希</span></li>
               <li class="off">${icon("shield")}<span>数据存在你自己的 Makers 项目里，与演示站互不相通</span></li>
-              <li class="off">${icon("shield")}<span>模板仓库即正式版，部署后是零数据的干净控制台</span></li>
+              <li><span>模板仓库即正式版，部署后是零数据的干净控制台；采集字段与保留边界见 <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">数据处理说明</a></span></li>
             </ul>
           </div>
           <div class="card">
-            <h4>${icon("wave")}常见问题</h4>
+            <h2>${icon("wave")}常见问题</h2>
             <ul>
               <li>${icon("check")}<span>首次打开要求设置管理员账号：正常现象，按页面提示设置账号、密码和验证码即可</span></li>
               <li>${icon("check")}<span>登录页有验证码：4 位数字图形验证码，看不清点一下图片换一张</span></li>
@@ -207,12 +209,12 @@
       <div class="guide-wrap">
         <div class="guide-steps">
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">1</span><h3>登录账号</h3></div>
+            <div class="step-head"><span class="step-no">1</span><h2>登录账号</h2></div>
             <p>当前账号：<span class="ic">${esc(user)}</span></p>
             <p class="muted" style="font-size:12.5px">登录有效期为 7 天；修改密码后，其他设备上的登录状态会立即失效。</p>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">2</span><h3>修改密码</h3></div>
+            <div class="step-head"><span class="step-no">2</span><h2>修改密码</h2></div>
             <form id="pwdForm" class="settings-form" novalidate>
               <label class="field" for="pwdOld"><span class="field-label">当前密码</span><input id="pwdOld" type="password" autocomplete="current-password" placeholder="请输入当前密码"></label>
               <label class="field" for="pwdNew"><span class="field-label">新密码</span><input id="pwdNew" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>
@@ -225,26 +227,34 @@
             </form>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">3</span><h3>两步验证</h3></div>
+            <div class="step-head"><span class="step-no">3</span><h2>两步验证</h2></div>
             <div id="totpBox"><p class="muted" style="font-size:12.5px">读取两步验证状态…</p></div>
           </div>
           <div class="card guide-step">
-            <div class="step-head"><span class="step-no">4</span><h3>最近登录</h3></div>
+            <div class="step-head"><span class="step-no">4</span><h2>最近登录</h2></div>
             <div id="loginLogBox"><p class="muted" style="font-size:12.5px">读取登录记录…</p></div>
           </div>
         </div>
         <aside class="guide-side">
           <div class="card">
-            <h4>${icon("shield")}安全提示</h4>
+            <h2>${icon("shield")}安全提示</h2>
             <ul>
               <li>${icon("check")}<span>密码只保存为加盐哈希，任何页面和接口都读不回原文</span></li>
               <li>${icon("check")}<span>登录状态 7 天有效，修改密码后其他设备立即失效</span></li>
-              <li>${icon("check")}<span>忘记密码：在 Makers 控制台删除 Blob 中的 meta/auth.json 后重新设置</span></li>
+              <li>${icon("check")}<span>忘记密码：EdgeOne Makers 在 Blob 存储删除 <span class="ic">meta/auth.json</span>；Docker / 自托管删除数据卷里的 <span class="ic">meta/auth.json</span> 并重启容器，然后重新设置。已统计的数据不受影响</span></li>
               <li>${icon("check")}<span>可开启两步验证（TOTP），用手机验证器生成 6 位动态码</span></li>
             </ul>
           </div>
           <div class="card">
-            <h4>${icon("logout")}退出登录</h4>
+            <h2>${icon("shield")}数据与隐私</h2>
+            <ul>
+              <li>${icon("check")}<span>访客侧无 Cookie、原始 IP 不落库；访客标识按年月作用域做 HMAC，同月内可跨天去重，次月换新</span></li>
+              <li>${icon("check")}<span>数据保留期在站点设置里配置（默认永久保留）；过期数据在读取看板或保存设置时清理</span></li>
+            </ul>
+            <p class="privacy-note">采集字段、HMAC 公式、跨天关联边界、存储与删除方式见 <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">数据处理说明</a>。</p>
+          </div>
+          <div class="card">
+            <h2>${icon("logout")}退出登录</h2>
             <ul><li>${icon("check")}<span>在公共设备上用完建议退出，并考虑修改密码</span></li></ul>
             <button class="btn btn-soft btn-block" id="settingsLogout" type="button" style="margin-top:12px">退出登录</button>
           </div>

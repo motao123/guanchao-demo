@@ -13,6 +13,9 @@ const { onRequestPost: collectPost } = await import("../cloud-functions/api/coll
 const { onRequestGet: statsGet } = await import("../cloud-functions/api/stats.js");
 const { dropLiveCache } = await import("../cloud-functions/api/_agg.js");
 const { makeCaptcha, baseSecret, readAuth, DEMO_USER, DEMO_PASSWORD } = await import("../cloud-functions/api/_auth.js");
+const { DEMO_SHARE_TOKEN } = await import("../cloud-functions/api/_demo.js");
+const { onRequestGet: sessionsGet } = await import("../cloud-functions/api/sessions.js");
+const { onRequestGet: badgeGet } = await import("../cloud-functions/api/badge.js");
 
 let ipSeq = 100;
 async function freshCaptcha() {
@@ -99,6 +102,51 @@ test("演示账号只读：可读 demo 统计，未登录被拒，其他站点�
   r = await statsCall("other", { token: demoToken });
   assert.equal(r.status, 401);
   assert.match(r.data.error, /只读/);
+});
+
+test("一键只读演示：demo 固定只读令牌只读 demo，不能管理，且不依赖 share 记录", async () => {
+  const share = DEMO_SHARE_TOKEN;
+  // 固定令牌是 demo 专用静态能力，不写入 meta/share；旧数据无需重新 seed 也可用
+  assert.equal(db.store.has(`meta/share/${share}.json`), false);
+  const ip = () => `10.8.3.${(ipSeq += 1) % 240 + 1}`;
+  let r = await statsGet({ request: makeRequest(`https://demo.test/api/stats?site=demo&days=1&fresh=1&share=${share}`, { method: "GET", ip: ip() }), env });
+  assert.equal(r.status, 200);
+  let data = await r.json();
+  assert.equal(data.ok, true);
+  assert.ok(data.range.pv > 0);
+  // 看板数据接口不泄露 Webhook / API 密钥
+  assert.equal(data.site.webhookOn, false);
+  assert.equal("apiKey" in data.site, false);
+
+  r = await sessionsGet({ request: makeRequest(`https://demo.test/api/sessions?site=demo&share=${share}`, { method: "GET", ip: ip() }), env });
+  assert.equal(r.status, 200);
+  data = await r.json();
+  assert.equal(data.ok, true);
+  assert.ok(Array.isArray(data.sessions));
+
+  r = await badgeGet({ request: makeRequest(`https://demo.test/api/badge?site=demo&days=7&share=${share}`, { method: "GET", ip: ip() }), env });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") || "", /image\/svg\+xml/);
+
+  // 该令牌不能调用管理接口（管理接口只认管理员会话 token）
+  r = await adminCall({ action: "sites.list" }, { token: share });
+  assert.equal(r.status, 401);
+  assert.match(r.data.error, /登录|只读|过期/);
+
+  // 固定令牌只对 demo 生效，不能读其他站点
+  let other = await adminCall({ action: "sites.create", id: "other-share", name: "分享令牌边界", domains: "other-share.test" }, { token: adminToken });
+  assert.equal(other.status, 200);
+  r = await statsGet({ request: makeRequest(`https://demo.test/api/stats?site=other-share&days=1&share=${share}`, { method: "GET", ip: ip() }), env });
+  assert.equal(r.status, 401);
+
+  // 错误令牌 / 无令牌仍然拒绝
+  r = await statsGet({ request: makeRequest(`https://demo.test/api/stats?site=demo&days=1&share=st_000000000000000000000000`, { method: "GET", ip: ip() }), env });
+  assert.equal(r.status, 401);
+
+  // 固定令牌不会因 share 列表而产生额外记录；重新 seed 也不写入分享记录
+  const seeded = await adminCall({ action: "seed", force: true }, { token: adminToken });
+  assert.equal(seeded.status, 200);
+  assert.equal(db.store.has(`meta/share/${share}.json`), false);
 });
 
 test("演示账号无法调用任何管理接口或修改密码", async () => {

@@ -2,6 +2,7 @@ import { getDb, getSite, json, adminDenied, publicSite, SITE_RE, clientIp, corsA
 import { buildStats, RANGE_DAYS_MAX } from "./_agg.js";
 import { verifyShare } from "./_share.js";
 import { maybeNotify } from "./_notify.js";
+import { isDemoShare } from "./_demo.js";
 
 /* 观潮 · 看板数据：GET /api/stats?site=<id>&days=1|7|30|90[&from=YYYY-MM-DD&to=YYYY-MM-DD][&share=<只读分享令牌>]
    公开站点（public:true）不登录也能看；其余站点需会话 token（Authorization: Bearer）或该站点的只读分享令牌（query share / 请求头 X-Share-Token）。
@@ -79,7 +80,7 @@ export async function onRequestGet({ request, env }) {
       // 只读 API 密钥：管理端在「分享与只读 API」里生成，只对所属站点有效
       const apiKey = String(url.searchParams.get("key") || request.headers.get("x-api-key") || "").trim();
       let allowed = false;
-      if (share) allowed = await verifyShare(db, site.id, share, now);
+      if (share) allowed = (await verifyShare(db, site.id, share, now)) || isDemoShare(site.id, share);
       if (!allowed && apiKey && site.apiKey && sameSecret(apiKey, site.apiKey)) allowed = true;
       if (!allowed) {
         const denied = await adminDenied(request, env, undefined, { allowDemo: site.id === "demo" });

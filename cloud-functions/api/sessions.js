@@ -1,6 +1,7 @@
 import { getDb, getSite, json, adminDenied, SITE_RE, dateKeyInTz, DEFAULT_TZ, sameSecret } from "./_core.js";
 import { recentSessions } from "./_agg.js";
 import { verifyShare } from "./_share.js";
+import { isDemoShare } from "./_demo.js";
 
 /* 观潮 · 最近会话：GET /api/sessions?site=<id>[&share=<只读分享令牌>][&fresh=1]
    只读当天原始明细，按访客 30 分钟会话分组，返回最新最多 12 个会话（不包含访客哈希与 IP）。
@@ -18,7 +19,7 @@ export async function onRequestGet({ request, env }) {
       const share = String(url.searchParams.get("share") || request.headers.get("x-share-token") || "").trim();
       const apiKey = String(url.searchParams.get("key") || request.headers.get("x-api-key") || "").trim();
       let allowed = false;
-      if (share) allowed = await verifyShare(db, site.id, share, Date.now());
+      if (share) allowed = (await verifyShare(db, site.id, share, Date.now())) || isDemoShare(site.id, share);
       if (!allowed && apiKey && site.apiKey && sameSecret(apiKey, site.apiKey)) allowed = true;
       if (!allowed) {
         const denied = await adminDenied(request, env, undefined, { allowDemo: site.id === "demo" });

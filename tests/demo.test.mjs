@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memoryDb } from "./helpers.mjs";
-import { seedDemo } from "../cloud-functions/api/_demo.js";
+import { seedDemo, DEMO_SHARE_TOKEN } from "../cloud-functions/api/_demo.js";
 import { buildStats, dropLiveCache } from "../cloud-functions/api/_agg.js";
 
 test("演示数据包含推广渠道与入口/退出，且重复调用安全", async () => {
@@ -21,6 +21,9 @@ test("演示数据包含推广渠道与入口/退出，且重复调用安全", a
   assert.equal(site.public, false);
   assert.equal(site.demo, true);
   assert.equal(site.goal, "复制代码");
+  // 一键只读演示：固定只读令牌是 demo 专用的静态能力，不写入分享记录（不会出现在分享列表里）
+  assert.equal(await db.get(`meta/share/${DEMO_SHARE_TOKEN}.json`, { type: "json" }), null);
+  assert.ok(DEMO_SHARE_TOKEN.startsWith("st_") && DEMO_SHARE_TOKEN.length === 27);
   assert.deepEqual(site.funnel, ["/", "/posts/weather-page", "复制代码"]);
   assert.equal(site.funnelMode, "flex");
   assert.ok(site.labels["/"] && site.labels["/posts/2026-review"]);

@@ -1,6 +1,7 @@
 import { getDb, getSite, json, SITE_RE, clientIp } from "./_core.js";
 import { buildStats } from "./_agg.js";
 import { verifyShare } from "./_share.js";
+import { isDemoShare } from "./_demo.js";
 
 /* 观潮 · 公开数据徽标：GET /api/badge?site=<id>&days=1|7|30&metric=uv|pv|sessions[&share=<只读分享令牌>]
    返回 SVG 小徽标（左：观潮 · 近 7 天访客；右：数值），可放在网站页脚。
@@ -60,7 +61,7 @@ export async function onRequestGet({ request }) {
     if (!site) return json({ ok: false, error: "没有找到这个站点。" }, 404);
     if (!site.public) {
       const share = String(url.searchParams.get("share") || request.headers.get("x-share-token") || "").trim();
-      const ok = share ? await verifyShare(db, site.id, share, now) : false;
+      const ok = share ? (await verifyShare(db, site.id, share, now)) || isDemoShare(site.id, share) : false;
       if (!ok) return json({ ok: false, error: "这个站点未公开，请使用有效的分享令牌。" }, 401);
     }
 

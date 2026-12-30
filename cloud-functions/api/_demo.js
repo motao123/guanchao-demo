@@ -1,7 +1,16 @@
 import { dateKeyInTz, hourInTz, shiftDate, siteKey, searchTermOf } from "./_core.js";
 import { aggregate, aggKey, rawHourPrefix } from "./_agg.js";
 
-/* 观潮 · 演示数据：为公开演示站点 demo 生成过去 14 天的日聚合与今天的实时明细（可重复执行） */
+/* 观潮 · 演示数据：为公开演示站点 demo 生成过去 14 天的日聚合与今天的实时明细（可重复执行）
+
+   一键只读演示：demo 专用的固定只读令牌（不写入 meta/share，不出现在分享列表里，也不依赖重新 seed）。
+   它在 stats / sessions / badge 中仅对 siteId === "demo" 生效，复用只读分享的读取路径与只读横幅，
+   不能调用任何管理接口，也不能读取其他站点。该常量与 guanchao-demo/index.html 的
+   「直接查看只读演示看板」链接保持一致；正式版不包含这段逻辑。 */
+export const DEMO_SHARE_TOKEN = "st_demo7a1c9e2b4f6d8a0c3e5b";
+export function isDemoShare(siteId, token) {
+  return siteId === "demo" && String(token == null ? "" : token).trim() === DEMO_SHARE_TOKEN;
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
